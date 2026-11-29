@@ -24,7 +24,7 @@ with sync_playwright() as p:
     page.click('[data-tab="business"]'); assert page.locator('.firm').count() >= 2, 'the business page lists firms'
     page.locator('.firm').first.click(); assert page.locator('.firm-card').count() == 1 and page.locator('[data-firm-edit]').count() == 4, 'a firm opens with its history and interventions'
     page.click('[data-tab="news"]'); assert page.locator('.ch-bar button[data-ch]').count() == 8 and page.locator('.desk').count() == 1, 'the press page has seven channels'
-    page.locator('.ch-bar button[data-ch="ledger"]').click(); assert 'Market Report' in page.inner_text('.desk'), 'a channel can be picked'
+    page.locator('.ch-bar button[data-ch="ledger"]').click(); assert 'Financial Courier' in page.inner_text('.desk'), 'a channel can be picked'
     page.click('[data-tab="overview"]')
     assert page.locator('[data-tab="workshop"]').count() == 0 and page.locator('[data-influence]').count() == 4, 'influence bar replaces the workshop'
     # a person's story is stitched together on demand when their panel opens

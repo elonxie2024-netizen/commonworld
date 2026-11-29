@@ -10,13 +10,13 @@ import {classify} from '../news.js';
 
 // The channel ids are kept in saves; their names say plainly what each one covers.
 export const CHANNELS = {
-  herald:  {name: 'National Dispatch', short: 'Politics', color: '#4338ca', slogan: 'Government, war and diplomacy', beat: 'Politics, war and diplomacy'},
-  ledger:  {name: 'Market Report', short: 'Business', color: '#b45309', slogan: 'Trade, firms and prices', beat: 'Trade, firms and markets'},
-  lantern: {name: 'Arts Review', short: 'Arts', color: '#a855f7', slogan: 'Theatre, books, music and ideas', beat: 'Arts, festivals and ideas'},
-  furrow:  {name: 'Farm and Weather Bulletin', short: 'Land', color: '#15803d', slogan: 'Harvests, weather and disasters', beat: 'Harvests, weather and disasters'},
-  sage:    {name: 'Science and Health Weekly', short: 'Science', color: '#0369a1', slogan: 'Discoveries, medicine and disease', beat: 'Science, medicine and discovery'},
-  hearth:  {name: 'Local News', short: 'Local', color: '#be185d', slogan: 'Towns, families and sport', beat: 'Towns, families and local life'},
-  whisper: {name: 'Society Pages', short: 'Society', color: '#64748b', slogan: 'Courts, scandals and fashion', beat: 'Trials, scandal and fashion'}
+  herald:  {name: 'The National Times', short: 'Politics', color: '#4338ca', slogan: 'Government, war and diplomacy since the first treaty', beat: 'Politics, war and diplomacy'},
+  ledger:  {name: 'The Financial Courier', short: 'Business', color: '#b45309', slogan: 'Trade, firms and the price of everything', beat: 'Trade, firms and markets'},
+  lantern: {name: 'The Review', short: 'Arts', color: '#a855f7', slogan: 'Theatre, books, music and ideas', beat: 'Arts, festivals and ideas'},
+  furrow:  {name: 'The Agricultural Gazette', short: 'Land', color: '#15803d', slogan: 'Harvests, weather and the state of the land', beat: 'Harvests, weather and disasters'},
+  sage:    {name: 'The Scientific Observer', short: 'Science', color: '#0369a1', slogan: 'Research, medicine and public health', beat: 'Science, medicine and discovery'},
+  hearth:  {name: 'The Daily Tribune', short: 'Local', color: '#be185d', slogan: 'News from your town, every day', beat: 'Towns, families and local life'},
+  whisper: {name: 'The Evening Standard', short: 'Society', color: '#64748b', slogan: 'Courts, society and the talk of the town', beat: 'Trials, scandal and fashion'}
 };
 const BEAT = {war: 'herald', peace: 'herald', politics: 'herald', disaster: 'furrow', crisis: 'furrow', health: 'sage', cure: 'sage', tech: 'sage', economy: 'ledger', culture: 'lantern', expansion: 'hearth', migration: 'hearth', building: 'hearth', places: 'hearth', edit: 'hearth', news: 'hearth'};
 
@@ -52,11 +52,11 @@ export function pressYear(world, sim, ctx) {
     const ch = BEAT[kind] ?? 'hearth', k = it.i;
     world.say(it.year, ch, kind, it.headline, it.sub, {score: it.score, text: it.message});
     // a second angle for the biggest stories
-    if (kind === 'war' && it.score >= 90) world.say(it.year, 'ledger', 'war', `Trade at risk: ${it.headline}`, 'Insurers raise rates and caravans wait at the border', {score: it.score - 20, text: it.message});
-    else if (kind === 'politics' && it.score >= 80 && R(sim, 90, k) < 0.7) world.say(it.year, 'whisper', 'politics', `Rumours follow: ${it.headline}`, 'Sources close to the court would not comment', {score: it.score - 25, text: it.message});
-    else if (kind === 'disaster' && it.score >= 78) world.say(it.year, 'hearth', 'disaster', `Relief effort begins: ${it.headline}`, 'Nearby towns are collecting food and blankets for those who lost homes', {score: it.score - 15, text: it.message});
-    else if (kind === 'health' && it.score >= 80) world.say(it.year, 'ledger', 'health', `Markets react: ${it.headline}`, 'Prices of herbs and linen are already rising', {score: it.score - 22, text: it.message});
-    else if (kind === 'tech' && it.score >= 50 && R(sim, 91, k) < 0.5) world.say(it.year, 'lantern', 'tech', `Scholars discuss: ${it.headline}`, 'A public debate is expected at the next meeting of the learned societies', {score: it.score - 10, text: it.message});
+    if (kind === 'war' && it.score >= 90) world.say(it.year, 'ledger', 'war', `Merchants brace for impact as ${it.headline.charAt(0).toLowerCase()}${it.headline.slice(1)}`, 'Insurers raise rates and caravans wait at the border', {score: it.score - 20, text: it.message});
+    else if (kind === 'politics' && it.score >= 80 && R(sim, 90, k) < 0.7) world.say(it.year, 'whisper', 'politics', `Court insiders weigh in: ${it.headline}`, 'Sources close to the court would not comment', {score: it.score - 25, text: it.message});
+    else if (kind === 'disaster' && it.score >= 78) world.say(it.year, 'hearth', 'disaster', `Neighbouring towns organise relief after ${it.headline.charAt(0).toLowerCase()}${it.headline.slice(1)}`, 'Nearby towns are collecting food and blankets for those who lost homes', {score: it.score - 15, text: it.message});
+    else if (kind === 'health' && it.score >= 80) world.say(it.year, 'ledger', 'health', `Prices move in response to outbreak: ${it.headline}`, 'Prices of herbs and linen are already rising', {score: it.score - 22, text: it.message});
+    else if (kind === 'tech' && it.score >= 50 && R(sim, 91, k) < 0.5) world.say(it.year, 'lantern', 'tech', `Scholars weigh the significance of ${it.headline.charAt(0).toLowerCase()}${it.headline.slice(1)}`, 'A public debate is expected at the next meeting of the learned societies', {score: it.score - 10, text: it.message});
   }
 }
 
