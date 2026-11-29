@@ -11,6 +11,7 @@ const R = (sim, ...k) => unit(sim.geo_seed ?? 0, sim.year, ...k);
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const num = n => Math.round(n).toLocaleString('en-US');
+import {money, plural} from './units.js';
 
 /** gate: any one of these technologies in some country opens the sector. roi: typical yearly return on capital. */
 export const SECTORS = {
@@ -37,7 +38,7 @@ const MAX_OWNED = 3, MAX_STAKE = 49, HIST = 14;
 
 const firstName = (sim, p) => sim.full_name(p).split(' of ')[0];
 const surname = (sim, p) => { const w = firstName(sim, p).split(' '); while (w.length > 1 && /^[IVXL]+$/.test(w.at(-1))) w.pop(); return w.at(-1); };
-const ADJ = ['Golden', 'Blue', 'Iron', 'Honest', 'Bright', 'Old', 'Northern', 'Silver', 'Green', 'Red'], OBJ = ['Anchor', 'Wheel', 'Crown', 'Bell', 'Oak', 'Heron', 'Compass', 'Key', 'Lantern', 'Star'];
+const SUFFIX = ['Company', 'Brothers', 'Partners', 'Cooperative'];
 
 /** Which sectors can be opened in a country (the technology is known there). */
 export function available(country) { return Object.keys(SECTORS).filter(k => !SECTORS[k].gate.length || SECTORS[k].gate.some(t => country?.technologies?.has?.(t))); }
@@ -48,7 +49,7 @@ export const price = f => Math.max(0.1, worth(f) / 100);
 function nameFor(sim, towns, f, founder, r) {
   const sec = SECTORS[f.sector], noun = pick(sec.nouns, r(1)), t = towns.get(f.town)?.s.name ?? 'Old';
   const style = Math.floor(r(2) * 4);
-  return style === 0 && founder ? `${surname(sim, founder)} & Sons ${noun}` : style === 1 ? `${t} ${noun}` : style === 2 ? `${pick(ADJ, r(3))} ${pick(OBJ, r(4))} ${noun}` : founder ? `${surname(sim, founder)} ${noun}` : `${t} ${noun}`;
+  return style === 0 && founder ? `${surname(sim, founder)} & Sons ${noun}` : style === 1 ? `${t} ${noun}` : style === 2 ? `${t} ${noun} ${pick(SUFFIX, r(3))}` : founder ? `${surname(sim, founder)} ${noun}` : `${t} ${noun}`;
 }
 const log = (f, y, text) => { f.hist.unshift([y, text]); if (f.hist.length > HIST) f.hist.length = HIST; };
 
@@ -57,7 +58,7 @@ export function foundFirm(world, sim, towns, {founder, sector, town, cap, owner 
   const id = world.nextFirm++, r = k => unit(sim.geo_seed ?? 0, born, 500 + id, k), t = towns.get(town);
   const f = {id, name: '', sector, town, townName: t.s.name, country: t.s.country, founder: founder?.id ?? null, founderName: founder ? firstName(sim, founder) : 'Unknown', owner, born, cap, rev: 0, profit: 0, roi: 0.05, peak: cap, rep, pub: false, strat: 'steady', branches: [], staff: 0, alive: true, ended: null, why: null, loss: 0, hist: [], born0: cap, ceo: founder?.id ?? null, ceoName: founder ? firstName(sim, founder) : ''};
   f.name = nameFor(sim, towns, f, founder, r); f.staff = Math.round(2 + Math.sqrt(cap) * 0.9);
-  log(f, born, `Founded in ${f.townName} by ${f.founderName} with ${num(cap)} in capital.`);
+  log(f, born, `Founded in ${f.townName} by ${f.founderName} with ${money(cap)} in capital.`);
   world.firms.set(id, f);
   return f;
 }
@@ -95,23 +96,23 @@ export function firmsYear(world, sim, life, towns, mine) {
     if (div > 0) {
       const holder = f.owner === pid && pid != null ? div : div * (100 - float) / 100;
       if (founder && founder.id !== pid) life.apply(sim, founder, {dw: holder});
-      else if (f.owner === pid && pid != null) { life.apply(sim, sim.people.get(pid), {dw: holder}); lines.push(`${f.name} paid you ${num(holder)} in profits.`); }
-      if (holders > 0 && f.owner !== pid) { const d = div * holders / 100; life.apply(sim, sim.people.get(pid), {dw: d}); lines.push(`Your ${holders} shares in ${f.name} paid ${num(d)}.`); }
+      else if (f.owner === pid && pid != null) { life.apply(sim, sim.people.get(pid), {dw: holder}); lines.push(`${f.name} paid you ${money(holder)} in profits.`); }
+      if (holders > 0 && f.owner !== pid) { const d = div * holders / 100; life.apply(sim, sim.people.get(pid), {dw: d}); lines.push(`Your ${plural(holders, 'share')} in ${f.name} paid ${money(d)}.`); }
     }
-    if (f.owner === pid && pid != null && f.profit < 0) lines.push(`${f.name} lost ${num(-f.profit)} this year.`);
+    if (f.owner === pid && pid != null && f.profit < 0) lines.push(`${f.name} lost ${money(-f.profit)} this year.`);
     // events
     const big = f.cap >= 150;
     if (f.cap >= f.born0 * 3 && f.branches.length < 3 && u(6) < 0.09 * st.growth) {
       const others = [...towns.values()].filter(x => x.s.country === f.country && x.s.id !== f.town && !f.branches.includes(x.s.id) && x.pop >= 25);
       const nt = others[Math.floor(u(7) * others.length)];
-      if (nt) { f.branches.push(nt.s.id); f.cap -= f.cap * 0.1; log(f, y, `Opened a branch in ${nt.s.name}.`); if (big) world.say(y, 'ledger', 'firm', `${f.name} opens a branch in ${nt.s.name}`, `${f.townName}-based ${SECTORS[f.sector].label.toLowerCase()} now operates in ${f.branches.length + 1} towns`, {score: 58, town: f.town, firm: f.id}); if (f.owner === pid && pid != null) lines.push(`${f.name} opened a branch in ${nt.s.name}.`); }
+      if (nt) { f.branches.push(nt.s.id); f.cap -= f.cap * 0.1; log(f, y, `Opened a branch in ${nt.s.name}.`); if (big) world.say(y, 'ledger', 'firm', `${f.name} opens a branch in ${nt.s.name}`, `The ${f.townName} ${SECTORS[f.sector].label.toLowerCase()} now operates in ${f.branches.length + 1} towns`, {score: 58, town: f.town, firm: f.id}); if (f.owner === pid && pid != null) lines.push(`${f.name} opened a branch in ${nt.s.name}.`); }
     }
     if (!f.pub && f.cap >= 400 && sim.countries.get(f.country)?.technologies?.has?.('joint-stock companies') && u(8) < 0.3) {
-      f.pub = true; log(f, y, 'Went public: 60% of the firm is now for sale.'); world.say(y, 'ledger', 'firm', `${f.name} goes public`, `Shares offered in ${f.townName}: ${num(price(f) * 100)} for the lot`, {score: 72, town: f.town, firm: f.id});
+      f.pub = true; log(f, y, 'Went public: 60% of the firm is now for sale.'); world.say(y, 'ledger', 'firm', `${f.name} goes public`, `Shares offered in ${f.townName}, valuing the firm at ${money(price(f) * 100)}`, {score: 72, town: f.town, firm: f.id});
       if (f.owner === pid && pid != null) lines.push(`${f.name} was floated on the exchange: anyone can now buy its shares.`);
     }
-    if (u(9) < 0.03) { f.rep = clamp(f.rep + 8, 0, 100); f.cap *= 1.04; log(f, y, 'Introduced a better way of working.'); if (big || f.owner === pid) world.say(y, 'sage', 'firm', `${f.name} unveils a better ${SECTORS[f.sector].label.toLowerCase()}`, 'Competitors are said to be copying it already', {score: 56, town: f.town, firm: f.id}); }
-    if (u(10) < 0.02) { f.rep = clamp(f.rep - 14, 0, 100); log(f, y, 'A scandal damaged its name.'); if (big || f.owner === pid) world.say(y, 'whisper', 'firm', `What is ${f.name} hiding?`, `Rumours of short measures in ${f.townName}. The firm denies everything.`, {score: 50, town: f.town, firm: f.id}); if (f.owner === pid && pid != null) lines.push(`A scandal touched ${f.name}; its reputation fell.`); }
+    if (u(9) < 0.03) { f.rep = clamp(f.rep + 8, 0, 100); f.cap *= 1.04; log(f, y, 'Introduced a better way of working.'); if (big || f.owner === pid) world.say(y, 'sage', 'firm', `${f.name} adopts a new production method`, 'Competitors are expected to follow', {score: 56, town: f.town, firm: f.id}); }
+    if (u(10) < 0.02) { f.rep = clamp(f.rep - 14, 0, 100); log(f, y, 'A scandal damaged its name.'); if (big || f.owner === pid) world.say(y, 'whisper', 'firm', `${f.name} faces an inquiry`, `Customers in ${f.townName} accuse the firm of short measures. It denies the claim.`, {score: 50, town: f.town, firm: f.id}); if (f.owner === pid && pid != null) lines.push(`A scandal touched ${f.name}; its reputation fell.`); }
     if (f.staff >= 12 && climate < 0 && u(11) < 0.07) { f.cap *= 0.96; log(f, y, 'A strike halted work for weeks.'); world.say(y, 'hearth', 'firm', `Workers at ${f.name} walk out`, `${f.staff} staff demand better pay in ${f.townName}`, {score: 54, town: f.town, firm: f.id}); if (f.owner === pid && pid != null) lines.push(`Your workers at ${f.name} walked out for weeks.`); }
     // the founder dies: the firm passes on
     if (f.founder != null && !sim.people.has(f.founder) && f.ceo === f.founder) {
@@ -133,13 +134,13 @@ export function firmsYear(world, sim, life, towns, mine) {
   const avg = live.length ? live.reduce((a, f) => a + f.roi, 0) / live.length : 0, last = world.index.at(-1)?.[1] ?? 100;
   world.mood = (world.mood ?? avg) * 0.6 + avg * 0.4; // smoothed average return: the index is where the mood stands, not a running product
   const level = Math.round((100 + 500 * (world.mood - 0.08)) * 10) / 10; world.index.push([y, level]); if (world.index.length > 80) world.index.shift();
-  if (world.index.length > 3 && Math.abs(level / world.index[world.index.length - 4][1] - 1) >= 0.25) world.say(y, 'ledger', 'market', level > last ? 'Markets soar' : 'Markets slump', `The Ledger index stands at ${level}, ${level > last ? 'up' : 'down'} on three years ago`, {score: 76});
+  if (world.index.length > 3 && Math.abs(level / world.index[world.index.length - 4][1] - 1) >= 0.25) world.say(y, 'ledger', 'market', level > last ? 'Market index rises' : 'Market index falls', `The index stands at ${level} points, ${level > last ? 'up' : 'down'} from three years ago`, {score: 76});
   return lines;
 }
 
 function fail(f, y, why, world, sim, life, lines, pid) {
   f.alive = false; f.ended = y; f.why = why; log(f, y, `Closed: ${why}.`);
-  if (f.peak >= 80 || f.owner === pid) world.say(y, 'ledger', 'firm', `${f.name} closes its doors`, `Closed in ${f.townName}: ${why}. Staff: ${f.staff}.`, {score: 66, town: f.town, firm: f.id});
+  if (f.peak >= 80 || f.owner === pid) world.say(y, 'ledger', 'firm', `${f.name} closes`, `The ${f.townName} firm closed because ${why}. ${f.staff} staff lose their jobs.`, {score: 66, town: f.town, firm: f.id});
   if (f.owner != null && f.owner === pid) lines.push(`${f.name} has failed: ${why}.`);
   for (const [pk, post] of [...world.posts]) if (post.firm === f.id) { world.posts.delete(pk); if (pk === pid) lines.push(`${f.name} closed. You lost your post.`); }
 }
@@ -158,7 +159,7 @@ function found(world, sim, life, towns, y, charge, seeding = false) {
   const f = foundFirm(world, sim, towns, {founder, sector, town: t.s.id, cap: seeding ? Math.round(cap * 1.3) : cap, born});
   f.born0 = f.cap;
   if (charge && !seeding) life.apply(sim, founder, {dw: -cap});
-  if (!seeding) { world.say(y, first ? 'lantern' : 'ledger', 'firm', first ? `The world’s first ${SECTORS[sector].label.toLowerCase()}: ${f.name} opens in ${t.s.name}` : `${f.name} opens in ${t.s.name}`, `Founded by ${f.founderName} with ${num(cap)} of their own money`, {score: first ? 78 : cap >= 120 ? 56 : 42, town: t.s.id, firm: f.id, who: founder.id}); life.add(founder.id, y, 'event', 'business', `founded ${f.name}`); }
+  if (!seeding) { world.say(y, first ? 'lantern' : 'ledger', 'firm', first ? `First ${SECTORS[sector].label.toLowerCase()} in the world opens in ${t.s.name}: ${f.name}` : `${f.name} opens in ${t.s.name}`, `Founded by ${f.founderName} with ${money(cap)} of their own`, {score: first ? 78 : cap >= 120 ? 56 : 42, town: t.s.id, firm: f.id, who: founder.id}); life.add(founder.id, y, 'event', 'business', `founded ${f.name}`); }
   return f;
 }
 
@@ -176,10 +177,10 @@ export function bizView(world, sim, life, p, v, st) {
   const post = world.posts.get(pid), pf = post && world.firms.get(post.firm);
   const stakes = [...world.stakes].filter(([k]) => k.startsWith(`${pid}:`)).map(([k, n]) => { const f = world.firms.get(Number(k.split(':')[1])); return f && n > 0 ? {...summary(f), shares: n, value: Math.round(price(f) * n)} : null; }).filter(Boolean);
   const sectors = available(c).map(k => { const s = SECTORS[k], dup = owned(world, pid).some(f => f.sector === k && f.town === v.settlement);
-    const why = v.age < 18 ? 'You are too young.' : mine.length >= MAX_OWNED ? `You can run only ${MAX_OWNED} firms.` : dup ? 'You already run one here.' : v.wealth < s.cost ? `You need ${s.cost}.` : '';
+    const why = v.age < 18 ? 'You are too young.' : mine.length >= MAX_OWNED ? `You can run only ${MAX_OWNED} firms.` : dup ? 'You already run one here.' : v.wealth < s.cost ? `You need ${money(s.cost)}.` : '';
     return {id: k, label: s.label, cost: s.cost, roi: Math.round(s.roi * 100), enabled: !why, why}; });
   const market = [...world.firms.values()].filter(f => f.alive && f.pub && f.owner !== pid).sort((a, b) => b.cap - a.cap).slice(0, 12).map(f => { const own = stakeOf(world, pid, f.id), cost = Math.ceil(price(f) * 5);
-    const why = own + 5 > MAX_STAKE ? 'You hold as much as you may.' : v.wealth < cost ? `Five shares cost ${cost}.` : ''; return {...summary(f), price: Math.round(price(f) * 10) / 10, own, enabled: !why, why}; });
+    const why = own + 5 > MAX_STAKE ? 'You hold as much as you may.' : v.wealth < cost ? `Five shares cost ${money(cost)}.` : ''; return {...summary(f), price: Math.round(price(f) * 10) / 10, own, enabled: !why, why}; });
   const hiring = [...world.firms.values()].filter(f => f.alive && f.country === v.country && f.owner !== pid && f.id !== post?.firm)
     .sort((a, b) => (b.town === v.settlement) - (a.town === v.settlement) || b.cap - a.cap).slice(0, 8)
     .map(f => ({...summary(f), pay: RANKS[0][1], enabled: f.town === v.settlement, why: f.town === v.settlement ? '' : `Based in ${f.townName}: move there first.`}));
@@ -200,21 +201,21 @@ export function bizAct(world, sim, life, p, v, kind, id, arg, towns) {
     if (v.age < 18) throw Error('You are too young to found a firm.');
     if (!SECTORS[id] || !available(c).includes(id)) throw Error('Nobody here knows how to run that kind of firm yet.');
     if (owned(world, pid).length >= MAX_OWNED) throw Error(`You can run only ${MAX_OWNED} firms.`);
-    const s = SECTORS[id]; if (v.wealth < s.cost) throw Error(`You need ${s.cost} to found it.`);
+    const s = SECTORS[id]; if (v.wealth < s.cost) throw Error(`You need ${money(s.cost)} to found it.`);
     if (owned(world, pid).some(f => f.sector === id && f.town === v.settlement)) throw Error('You already run one here.');
     const t = towns.get(v.settlement) ?? {s: sim.settlements.get(v.settlement), pop: 30};
     const f = foundFirm(world, sim, new Map([[t.s.id, t]]), {founder: p, sector: id, town: t.s.id, cap: Math.round(s.cost * 0.85), owner: pid}); f.born0 = f.cap;
     life.apply(sim, p, {dw: -s.cost});
-    world.say(y, 'ledger', 'firm', `${f.name} opens in ${t.s.name}`, `Founded by ${f.founderName} with ${num(f.cap)} in capital`, {score: 58, town: t.s.id, firm: f.id, who: pid});
+    world.say(y, 'ledger', 'firm', `${f.name} opens in ${t.s.name}`, `Founded by ${f.founderName} with ${money(f.cap)} in capital`, {score: 58, town: t.s.id, firm: f.id, who: pid});
     return {text: `You founded ${f.name} in ${t.s.name}. It earns every year, and you see to its direction on the Business page.`, tag: `founded ${f.name}`, bump: {skill: 0.8, connections: 1}};
   }
   if (kind === 'strategy') { const f = firm(); if (f.owner !== pid) throw Error('That firm is not yours.'); if (!STRATEGIES[arg]) throw Error('Choose a direction.'); f.strat = arg; log(f, y, `New direction: ${STRATEGIES[arg].label}.`); return {text: `${f.name} will now run: ${STRATEGIES[arg].label.toLowerCase()}.`}; }
-  if (kind === 'close') { const f = firm(); if (f.owner !== pid) throw Error('That firm is not yours.'); const back = Math.round(f.cap * 0.7); f.alive = false; f.ended = y; f.why = 'wound up by its owner'; log(f, y, 'Wound up by its owner.'); life.apply(sim, p, {dw: back}); return {text: `You closed ${f.name} and took ${num(back)} out of it.`}; }
+  if (kind === 'close') { const f = firm(); if (f.owner !== pid) throw Error('That firm is not yours.'); const back = Math.round(f.cap * 0.7); f.alive = false; f.ended = y; f.why = 'wound up by its owner'; log(f, y, 'Wound up by its owner.'); life.apply(sim, p, {dw: back}); return {text: `You closed ${f.name} and took ${money(back)} out of it.`}; }
   if (kind === 'buy' || kind === 'sell') {
     const f = firm(); if (!f.pub) throw Error('Only public firms sell shares.'); if (f.owner === pid) throw Error('You own this firm outright.');
     const own = stakeOf(world, pid, f.id), n = kind === 'buy' ? 5 : Math.min(5, own), cost = Math.round(price(f) * n * 10) / 10;
-    if (kind === 'buy') { if (own + n > MAX_STAKE) throw Error('You hold as much of it as you may.'); if (v.wealth < cost) throw Error(`You cannot afford that: ${Math.ceil(cost)}.`); life.apply(sim, p, {dw: -cost}); world.stakes.set(`${pid}:${f.id}`, own + n); return {text: `You bought ${n} shares of ${f.name} for ${num(cost)}. They pay a share of the profits every year.`, tag: `invested in ${f.name}`}; }
-    if (!own) throw Error('You hold none of its shares.'); life.apply(sim, p, {dw: cost}); const left = own - n; if (left > 0) world.stakes.set(`${pid}:${f.id}`, left); else world.stakes.delete(`${pid}:${f.id}`); return {text: `You sold ${n} shares of ${f.name} for ${num(cost)}.`};
+    if (kind === 'buy') { if (own + n > MAX_STAKE) throw Error('You hold as much of it as you may.'); if (v.wealth < cost) throw Error(`You cannot afford that: it costs ${money(Math.ceil(cost))}.`); life.apply(sim, p, {dw: -cost}); world.stakes.set(`${pid}:${f.id}`, own + n); return {text: `You bought ${plural(n, 'share')} of ${f.name} for ${money(cost)}. They pay a share of the profits every year.`, tag: `invested in ${f.name}`}; }
+    if (!own) throw Error('You hold none of its shares.'); life.apply(sim, p, {dw: cost}); const left = own - n; if (left > 0) world.stakes.set(`${pid}:${f.id}`, left); else world.stakes.delete(`${pid}:${f.id}`); return {text: `You sold ${plural(n, 'share')} of ${f.name} for ${money(cost)}.`};
   }
   if (kind === 'work') {
     const f = firm(); if (f.town !== v.settlement) throw Error('You can only take a post in a firm in your own town.'); if (v.age < 16) throw Error('You are too young.');
@@ -226,7 +227,7 @@ export function bizAct(world, sim, life, p, v, kind, id, arg, towns) {
     const s = world.stories.find(x => x.id === Number(id)); if (!s || s.town !== v.settlement) throw Error('That is not in your town.');
     if (world.went.has(`${pid}:${s.id}`)) throw Error('You have already been.'); if (y - s.year > 1) throw Error('It is over.');
     const cost = Math.min(v.wealth, 4); world.went.add(`${pid}:${s.id}`); if (world.went.size > 400) world.went.delete(world.went.values().next().value);
-    life.apply(sim, p, {dw: -cost, df: 0.4}); return {text: `You went to ${s.head}. You met people and spent ${num(cost)}.`, bump: {connections: 1.5, honor: 0.3}};
+    life.apply(sim, p, {dw: -cost, df: 0.4}); return {text: `You went to ${s.head}. You met people and spent ${money(cost)}.`, bump: {connections: 1.5, honor: 0.3}};
   }
   throw Error('Unknown business action.');
 }
@@ -235,7 +236,7 @@ export function bizAct(world, sim, life, p, v, kind, id, arg, towns) {
 export function postYear(world, sim, life, p, st) {
   const post = world.posts.get(p.id), f = post && world.firms.get(post.firm); if (!f?.alive) return [];
   const lines = [], pay = Math.round(RANKS[post.rank][1] * (1 + f.staff / 40));
-  life.apply(sim, p, {dw: pay}); lines.push(`${f.name} paid you ${num(pay)} as ${RANKS[post.rank][0].toLowerCase()}.`);
+  life.apply(sim, p, {dw: pay}); lines.push(`${f.name} paid you ${money(pay)} as ${RANKS[post.rank][0].toLowerCase()}.`);
   const r = unit(sim.geo_seed ?? 0, sim.year, 800, p.id);
   if (post.rank < 3 && r < 0.14 + (st?.skill ?? 0) / 400 + (st?.connections ?? 0) / 600) { post.rank++; lines.push(`You were promoted to ${RANKS[post.rank][0].toLowerCase()} at ${f.name}.`); if (post.rank === 3) { bump(st, {honor: 1}); } }
   return lines;

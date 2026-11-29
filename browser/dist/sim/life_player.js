@@ -9,7 +9,7 @@ import {LADDER, SEASON_NAMES, DISPLACES} from './life_seasons.js';
 import {newStats, honorWord, health, context, focusSpecs, runFocus, defaultFocus} from './life_careers.js';
 import {initDepth, depthView} from './life_depth.js';
 
-const money = n => Math.round(n).toLocaleString('en-US');
+import {money} from './units.js';
 
 /** The player's record, or null. { id, season (0-3 played this year; 4 = year over), log, since, choice, last, eventKey, gen, line, mark, stats, focus, queue } */
 export function newPlayer(sim, id, from = null) {

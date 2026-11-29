@@ -5,7 +5,7 @@
 import {mods, gainTrait, hasTrait} from './life_traits.js';
 import {addBond, MAX_BONDS} from './life_depth.js';
 
-const money = n => Math.round(n).toLocaleString('en-US');
+import {money} from './units.js';
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const opt = (id, label, hint, enabled = true, why = '') => ({id, label, hint, enabled, why: enabled ? '' : why, needsFlow: false});
 const spend = (v, n) => Math.min(v.wealth, n);
@@ -47,7 +47,7 @@ export const BUILD = {
     const loss = Math.round(Math.min(40, 4 + x.v.wealth * 0.18));
     return {
       title: 'Thieves in the night', text: `Someone broke in while you slept and took ${money(loss)}. The door is still swinging.`,
-      options: [opt('pursue', 'Hunt them down', 'You may get it back, and a name for toughness.'), opt('accept', 'Accept the loss', 'Money is only money.'), opt('guard', 'Hire a watchman (6)', 'Never again.', x.v.wealth >= 6, 'You cannot afford it.')],
+      options: [opt('pursue', 'Hunt them down', 'You may get it back, and a name for toughness.'), opt('accept', 'Accept the loss', 'Money is only money.'), opt('guard', 'Hire a watchman (6 crowns)', 'Never again.', x.v.wealth >= 6, 'You cannot afford it.')],
       data: {loss}
     };
   },

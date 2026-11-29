@@ -24,7 +24,7 @@ with sync_playwright() as p:
     page.click('[data-tab="business"]'); assert page.locator('.firm').count() >= 2, 'the business page lists firms'
     page.locator('.firm').first.click(); assert page.locator('.firm-card').count() == 1 and page.locator('[data-firm-edit]').count() == 4, 'a firm opens with its history and interventions'
     page.click('[data-tab="news"]'); assert page.locator('.ch-bar button[data-ch]').count() == 8 and page.locator('.desk').count() == 1, 'the press page has seven channels'
-    page.locator('.ch-bar button[data-ch="ledger"]').click(); assert 'Daily Ledger' in page.inner_text('.desk'), 'a channel can be picked'
+    page.locator('.ch-bar button[data-ch="ledger"]').click(); assert 'Market Report' in page.inner_text('.desk'), 'a channel can be picked'
     page.click('[data-tab="overview"]')
     assert page.locator('[data-tab="workshop"]').count() == 0 and page.locator('[data-influence]').count() == 4, 'influence bar replaces the workshop'
     # a person's story is stitched together on demand when their panel opens
@@ -33,25 +33,34 @@ with sync_playwright() as p:
     assert "Born" in page.inner_text("#detail-dialog .life-lines li"), "life story begins with the birth"
     # person mode: play as them, choose seasons by hand, Step plays them for you, stop
     page.click('[data-play-as]'); idle()
-    assert page.evaluate("document.body.classList.contains('pm-mode')") and not page.locator('.sidebar').is_visible() and not page.locator('#step').is_visible() and not page.locator('.year-pill').is_visible(), 'person mode hides the simulation controls'
-    assert page.locator('.pm-focus').count() >= 4 and page.locator('.pm-stat').count() >= 7, 'person mode opens with focuses and stats'
+    assert page.evaluate("document.body.classList.contains('pm-mode')") and not page.locator('.sidebar').is_visible() and not page.locator('#step').is_visible(), 'person mode hides the simulation controls'
+    assert page.locator('[data-mode]').count() == 3 and page.locator('[data-mode="person"].on').count() == 1, 'the mode switch shows Person'
+    assert page.locator('.pm-nav button').count() == 10 and page.locator('.pm-fact').count() >= 6, 'person mode opens on an overview with ten pages'
+    page.click('[data-pm-main="routine"]'); assert page.locator('.pm-focus').count() >= 4, 'the routine page offers focuses'
+    page.click('[data-pm-main="character"]'); assert page.locator('.pm-stat').count() >= 7 and page.locator('[data-depth="perk"]').count() >= 5, 'the character page has stats and perks'
+    assert 'crowns' in page.inner_text('.pm-strip') and 'fame' in page.inner_text('.pm-strip'), 'numbers carry their units'
     # depth: goals, property and people live on their own pages
-    page.click('[data-pm-main="goals"]'); assert page.locator('[data-depth="ambition"]').count() >= 5 and page.locator('[data-depth="perk"]').count() >= 5, 'goals page offers ambitions and perks'
+    page.click('[data-pm-main="goals"]'); assert page.locator('[data-depth="ambition"]').count() >= 5 and page.locator('[data-depth="perk"]').count() == 0, 'goals page offers ambitions'
     page.click('[data-depth="ambition"][data-depth-id="renown"]'); page.wait_for_selector('text=Change course'); assert 'Win renown' in page.inner_text('.pm-goal'), 'an ambition can be chosen'
-    page.click('[data-depth="perk"]:not([disabled])'); page.wait_for_selector('.pm-perk.own'); assert page.locator('.pm-perk.own').count() == 1, 'a perk can be learned'
-    page.click('[data-pm-main="property"]'); assert page.locator('[data-depth="buy"]').count() >= 5, 'property page lists things to buy'
-    page.click('[data-pm-main="people"]'); page.click('[data-depth="meet"]'); page.wait_for_timeout(400); assert 'People in your life' in page.inner_text('.pm-main'), 'people page opens'
+    page.click('[data-pm-main="character"]'); page.click('[data-depth="perk"]:not([disabled])'); page.wait_for_selector('.pm-perk.own'); assert page.locator('.pm-perk.own').count() == 1, 'a perk can be learned'
+    page.click('[data-pm-main="wealth"]'); assert page.locator('[data-depth="buy"]').count() >= 5, 'property page lists things to buy'
+    page.click('[data-pm-main="people"]'); page.click('[data-depth="meet"]'); page.wait_for_timeout(400); assert 'People in your life' in page.inner_text('.pm-page'), 'people page opens'
     page.click('[data-pm-main="business"]'); assert page.locator('[data-biz="found"]').count() >= 1, 'business page offers firms to found'
     page.click('[data-pm-main="news"]'); assert page.locator('.desk').count() == 1, 'person mode has the press too'
-    page.click('[data-pm-main="life"]'); assert page.locator('.pm-focus').count() >= 4, 'the routine page is back'
+    page.click('[data-pm-main="routine"]'); assert page.locator('.pm-focus').count() >= 4, 'the routine page is back'
+    for t in ['overview', 'place', 'journal']: page.click(f'[data-pm-main="{t}"]'); assert page.locator('.pm-page[data-page="' + t + '"]').count() == 1
+    page.click('[data-mode="split"]'); assert page.locator('.split-l').count() == 1 and page.locator('.split-r .pm-nav').count() == 1, 'split view shows both'
+    page.click('.split-l [data-tab="map"]'); assert page.locator('.split-l #map-slot').count() == 1, 'the world side switches pages'
+    page.click('[data-mode="world"]'); assert page.locator('.split').count() == 0
+    page.click('[data-mode="person"]'); page.click('[data-pm-main="routine"]')
     def answer():  # a life-choice pop-up must be answered before time moves on
         while page.locator('#choice-dialog[open]').count():
             page.locator('.choice-opt:not([disabled])').first.click(); idle(); page.wait_for_timeout(100)
     def play(act):  # a decision may interrupt the click; answer it, then live the season
-        page.click('[data-focus="%s"]' % act); idle(); page.click('[data-play-next]'); idle()
+        page.click('[data-pm-main="routine"]'); page.click('[data-focus="%s"]' % act); idle(); page.click('[data-play-next]'); idle()
         if page.locator('#choice-dialog[open]').count(): answer(); page.click('[data-play-next]'); idle()
     answer(); play('study'); play('work')
-    assert page.locator('.pm .life-lines li').count() >= 2 and 'Autumn' in page.inner_text('.pm-clock'), 'seasons come one at a time'
+    page.click('[data-pm-main="journal"]'); assert page.locator('.pm .life-lines li').count() >= 2 and 'Autumn' in page.inner_text('.pm-clock'), 'seasons come one at a time'
     # a famine in their country reaches them as a pop-up that pauses time and cannot be dismissed
     land = page.evaluate("window.__map.snap.player.country.name")
     page.evaluate('document.activeElement.blur()'); page.keyboard.press('`'); page.fill('#command', 'trigger "%s" Famine' % land); page.press('#command', 'Enter'); idle(); page.keyboard.press('Escape')
@@ -64,7 +73,7 @@ with sync_playwright() as p:
     answer(); assert page.locator('#choice-dialog[open]').count() == 0 and page.inner_text('#year-num') == year, 'answering resumes without skipping time'
     page.click('[data-play-next]'); idle(); answer(); assert page.locator('.pm-clock').is_visible()
     # Play keeps running on its own focus; a decision stops it, and answering carries it on without pressing Play again
-    page.select_option('#speed', '200'); page.click('[data-focus="network"]'); idle(); page.click('#play')
+    page.select_option('#speed', '200'); page.click('[data-pm-main="routine"]'); page.click('[data-focus="network"]'); idle(); page.click('#play')
     try:
         page.wait_for_selector('#choice-dialog[open]', timeout=90000)
         y = page.inner_text('#year-num'); assert page.inner_text('#play').strip() == 'Live on', 'Play stops at a decision'
@@ -84,12 +93,12 @@ with sync_playwright() as p:
     assert 'YOU DIED' in page.inner_text('.pm-head'), 'the death screen appears'
     heirs = page.locator('[data-play-heir]').count()
     assert heirs <= 8 and (heirs or page.locator('[data-play-random]').count() == 1), 'heirs, or the random fallback when none are left'
-    if heirs: assert page.locator('.heir .heir-gets li').count() >= heirs and page.locator('.heir small').first.inner_text().startswith('Age'), 'each heir shows age, role, place and what they inherit'
+    if heirs: assert page.locator('.heir .heir-gets li').count() >= heirs and page.locator('.heir small').first.inner_text().find('years old') > 0, 'each heir shows age, role, place and what they inherit'
     (page.locator('[data-play-heir]').first if heirs else page.locator('[data-play-random]')).click(); idle()
     assert page.evaluate("window.__map.snap.player.alive && window.__map.snap.player.id !== %s" % pid) and page.locator('.pm-focus').count() >= 2, 'play goes on as the next person'
-    if heirs: assert 'Generation 2' in page.inner_text('.pm-head'), 'the line is counted'
-    page.click('[data-play-stop]'); idle(); assert page.locator('[data-tab="person"]').count() == 0, 'stopping leaves person mode'
-    page.click('[data-tab="overview"]')
+    if heirs: assert '2nd generation' in page.inner_text('.pm-head'), 'the line is counted'
+    page.click('[data-play-stop]'); idle(); assert page.locator('[data-mode="person"].off').count() == 1 and not page.evaluate("document.body.classList.contains('pm-mode')"), 'stopping leaves person mode'
+    page.click('[data-tab="overview"]') if page.locator('[data-tab="overview"]').first.is_visible() else None
     page.click('#new-world'); page.fill('#new-form [name=seed]', '42'); page.click('#new-form button[type=submit]')  # back to the year-0 world the later checks expect
     page.wait_for_function("document.querySelector('#year-num').textContent==='0'", timeout=120000); idle()
 

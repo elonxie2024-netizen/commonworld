@@ -10,7 +10,8 @@ import {unit, dice} from './life_seasons.js';
 import {bump} from './life_careers.js';
 import {TRAITS, PERKS, mods, gainTrait} from './life_traits.js';
 
-const money = n => Math.round(n).toLocaleString('en-US');
+import {money} from './units.js';
+const NEEDWORD = {skill: 'skill', knowledge: 'knowledge', connections: 'contacts', honor: 'honor', fame: 'fame'};
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export const MAX_BONDS = 8, MAX_HOLDINGS = 8;
 
@@ -40,13 +41,13 @@ const SELL = 0.6;
 // ---------------------------------------------------------------- ambitions
 /** Each ambition: how far along you are (0-1), and the trait it earns. */
 export const AMBITIONS = {
-  fortune:   {label: 'Build a fortune', trait: 'tycoon', text: 'Be worth 300.', progress: c => c.v.wealth / 300},
+  fortune:   {label: 'Build a fortune', trait: 'tycoon', text: 'Be worth 300 crowns.', progress: c => c.v.wealth / 300},
   renown:    {label: 'Win renown', trait: 'celebrated', text: 'Reach fame 70.', progress: c => c.v.fame / 70},
   master:    {label: 'Master your craft', trait: 'master', text: 'Reach skill 85.', progress: c => c.st.skill / 85},
   sage:      {label: 'Become a sage', trait: 'sage', text: 'Reach knowledge 85.', progress: c => c.st.knowledge / 85},
   beloved:   {label: 'Be loved by all', trait: 'beloved', text: 'Reach connections 85.', progress: c => c.st.connections / 85},
   upright:   {label: 'Live honorably', trait: 'upright', text: 'Reach honor 60.', progress: c => c.st.honor / 60},
-  statesman: {label: 'Rise to high office', trait: 'statesman', text: 'Hold a public office and reach fame 40.', progress: c => (c.v.role ? 0.5 : 0) + Math.min(0.5, c.v.fame / 80)},
+  statesman: {label: 'Rise to high office', trait: 'statesman', text: 'Hold a public office and reach 40 fame.', progress: c => (c.v.role ? 0.5 : 0) + Math.min(0.5, c.v.fame / 80)},
   landowner: {label: 'Own the land', trait: 'landowner', text: 'Hold four properties.', progress: c => c.pl.holdings.length / 4},
   dynasty:   {label: 'Found a line', trait: 'founder', text: 'Have three living children or grandchildren.', progress: c => c.kin / 3},
   patron:    {label: 'See great things through', trait: 'patron', text: 'Complete three undertakings.', progress: c => c.pl.projDone / 3}
@@ -266,20 +267,20 @@ export function depthView(sim, life, p, v, st) {
   const adult = p.age >= 18, held = new Set(pl.holdings);
   const nameOfBond = b => { const q = sim.people.get(b.id), qv = q ? life.view(sim, q) : null; return {id: b.id, name: nameOf(sim, b.id), kind: b.kind, close: Math.round(b.close), job: qv?.job ?? '', age: q?.age ?? 0, place: qv ? sim.settlements.get(qv.settlement)?.name ?? '' : ''}; };
   const proj = pl.proj ? {id: pl.proj.id, label: UNDERTAKINGS[pl.proj.id].label, text: UNDERTAKINGS[pl.proj.id].text, left: pl.proj.left, total: pl.proj.total} : null;
-  const unitsOk = (d, why) => (d.need && st[d.need[0]] < d.need[1] ? `Needs ${d.need[0]} ${d.need[1]}.` : v.wealth < d.cost ? 'You cannot afford it.' : !adult ? 'You are too young.' : pl.proj ? 'You are already seeing something through.' : why);
+  const unitsOk = (d, why) => (d.need && st[d.need[0]] < d.need[1] ? `Needs ${d.need[1]} ${NEEDWORD[d.need[0]] ?? d.need[0]}.` : v.wealth < d.cost ? 'You cannot afford it.' : !adult ? 'You are too young.' : pl.proj ? 'You are already seeing something through.' : why);
   return {
     traits: pl.traits.map(id => ({id, label: TRAITS[id].label, text: TRAITS[id].text})),
     mods: m,
     ambition: {current: pl.ambition ? amb(pl.ambition) : null, list: Object.keys(AMBITIONS).filter(id => !pl.doneAmb.includes(id)).map(amb), done: pl.doneAmb.map(id => AMBITIONS[id].label)},
     perks: {points: pl.pts ?? 0, list: Object.entries(PERKS).map(([id, k]) => {
       const owned = pl.perks.includes(id), short = (pl.pts ?? 0) < k.cost, need = k.need && st[k.need[0]] < k.need[1];
-      return {id, label: k.label, text: k.text, cost: k.cost, owned, enabled: !owned && !short && !need, why: owned ? '' : need ? `Needs ${k.need[0]} ${k.need[1]}.` : short ? 'Not enough points.' : ''};
+      return {id, label: k.label, text: k.text, cost: k.cost, owned, enabled: !owned && !short && !need, why: owned ? '' : need ? `Needs ${k.need[1]} ${NEEDWORD[k.need[0]] ?? k.need[0]}.` : short ? 'Not enough points.' : ''};
     })},
     holdings: {
       owned: pl.holdings.map(id => ({id, label: HOLDINGS[id].label, text: HOLDINGS[id].text, sell: Math.round(HOLDINGS[id].cost * SELL)})),
       market: Object.entries(HOLDINGS).filter(([id]) => !held.has(id)).map(([id, h]) => {
         const why = !adult ? 'You are too young.' : pl.holdings.length >= MAX_HOLDINGS ? 'You cannot manage any more.' : v.wealth < h.cost ? 'You cannot afford it.' : '';
-        return {id, label: h.label, text: h.text, cost: h.cost, income: `${h.income[0]} to ${h.income[1]} a season`, enabled: !why, why};
+        return {id, label: h.label, text: h.text, cost: h.cost, income: h.income[0] === 0 && h.income[1] === 0 ? 'nothing' : `${Math.round(h.income[0])} to ${money(h.income[1])} a season`, enabled: !why, why};
       })
     },
     bonds: pl.bonds.map(nameOfBond).sort((a, b) => b.close - a.close),

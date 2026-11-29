@@ -11,7 +11,7 @@ import {info} from './governments.js';
 import {dice} from './life_seasons.js';
 import {mods} from './life_traits.js';
 
-const money = n => Math.round(n).toLocaleString('en-US');
+import {money} from './units.js';
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const r1 = x => Math.round(x * 10) / 10;
 const gain = (cur, amt) => amt * (1 - cur / 130); // the better you are, the slower you improve

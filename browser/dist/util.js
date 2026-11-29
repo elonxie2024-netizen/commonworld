@@ -2,6 +2,11 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const num = (v, d = 0) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: 0 });
+// Every amount carries its unit: "70 crowns", "70 fame", "3 years" — never a bare figure.
+export const crowns = (v, d = 0) => { const n = Number(v || 0); return `${num(n, d)} ${Math.round(n) === 1 ? 'crown' : 'crowns'}`; };
+export const count = (v, one, many = one + 's') => `${num(v)} ${Math.round(v) === 1 ? one : many}`;
+export const signed = (v, unit = '') => `${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math.abs(v))}${unit}`;
+export const ordinal = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 export const quote = v => '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 // Quote only when the value needs it (numbers and single words stay bare).
 export const val = v => (/[\s"'\\]/.test(String(v)) || String(v) === '' ? quote(v) : String(v));

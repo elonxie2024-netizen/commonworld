@@ -1,5 +1,5 @@
 import { BrowserSimulation } from './bridge.js';
-import { $, $$, esc, num, quote, initials, icon, PALETTE, JOBS, JOB_COLORS, CATEGORY_COLORS, CONDITION_COLORS } from './util.js';
+import { $, $$, esc, num, crowns, count, quote, initials, icon, PALETTE, JOBS, JOB_COLORS, CATEGORY_COLORS, CONDITION_COLORS } from './util.js';
 import { WorldMap, MODES, TERRAIN, RESOURCES, FEATURES, BUILD_STYLE, HAZARD_STYLE, WONDERS } from './worldmap.js';
 import { headlines } from './news.js';
 import { Console } from './ui/console.js';
@@ -26,12 +26,12 @@ const SECTIONS = [
   ['wars', 'Wars', 'swords', 'Active conflicts and peace negotiations.'],
   ['news', 'Press & culture', 'star', 'Seven channels report what matters, and the arts the world makes: premieres, schools of thought, the Grand Cup.'],
   ['business', 'Business', 'chart', 'Every firm in the world: what it makes, who founded it, how it is doing, and the market.'],
-  ['events', 'Event log', 'list', 'Everything that has happened, newest first.'],
-  ['person', 'My person', 'user', 'The person you are playing: choose what they do each season.']
+  ['events', 'Event log', 'list', 'Everything that has happened, newest first.']
 ];
 const EV_ICONS = { war: 'swords', sickness: 'pulse', disease: 'pulse', discovery: 'bulb', discoveries: 'bulb', political: 'flag', creative: 'star', disaster: 'bolt', population: 'users', lineage: 'dna' };
 const PAGE = 48;
 
+let mode = 'world'; // what the screen shows: the world, the person you play, or both side by side
 let sim, snap, idx, section = 'overview', busy = false, playing = false, running = false, stopFlag = false, dialog = null;
 let resume = null; // what a decision interrupted: 'play', or the number of years still to run. Answering it carries on.
 let mapMode = 'country', showPeople = true;
@@ -126,7 +126,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const kpi = (label, value, note, ic, color) => `<div class="kpi" style="--c:${color}"><span class="kpi-ic">${icon(ic)}</span><div><span class="kpi-label">${label}</span><strong>${value}</strong><small>${note}</small></div></div>`;
 const panel = (title, sub, body, action = '', cls = '') => `<section class="panel ${cls}"><div class="panel-head"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${action}</div>${body}</section>`;
 const tag = (text, color) => `<span class="tag" style="--c:${color || '#64748b'}">${esc(text)}</span>`;
-const meter = (label, value, color, max = 100) => `<div class="meter-row"><span>${label}</span><div class="meter"><i style="width:${Math.max(2, Math.min(100, value / max * 100))}%;background:${color}"></i></div><b>${num(value)}</b></div>`;
+const meter = (label, value, color, max = 100) => `<div class="meter-row"><span>${label}</span><div class="meter"><i style="width:${Math.max(2, Math.min(100, value / max * 100))}%;background:${color}"></i></div><b>${num(value)}${max === 100 ? '%' : ''}</b></div>`;
 const hbar = (label, value, total, color, extra = '') => `<div class="hbar"><span>${esc(label)}</span><div class="meter"><i style="width:${total ? Math.max(1.5, value / total * 100) : 0}%;background:${color}"></i></div><b>${num(value)}${extra}</b></div>`;
 const stat = (label, value) => `<div class="statbox"><span>${label}</span><b>${value}</b></div>`;
 const empty = text => `<div class="empty">${text}</div>`;
@@ -135,7 +135,7 @@ const countryOptions = () => [['', 'All countries'], ...activeCountries().map(c 
 const searchBox = placeholder => `<label class="search">${icon('search')}<input id="search" placeholder="${placeholder}" value="${esc(view.search)}" autocomplete="off"></label>`;
 const pager = (count) => { const pages = Math.max(1, Math.ceil(count / PAGE)); view.page = Math.min(view.page, pages - 1); return `<div class="pager"><button data-page="prev" ${view.page === 0 ? 'disabled' : ''}>← Previous</button><span>Page ${view.page + 1} of ${pages}</span><button data-page="next" ${view.page >= pages - 1 ? 'disabled' : ''}>Next →</button></div>`; };
 
-const personCard = p => `<button class="person-card ${p.alive === false ? 'gone' : ''}" data-person="${p.id}" style="--c:${cc(p.country)}"><span class="avatar">${esc(initials(p.name))}</span><span class="pc-body"><b>${esc(p.name)}</b><small>${esc(p.role || p.job || 'resident')} · age ${p.age}${p.alive === false ? ' · deceased' : ''}</small><small>${esc(p.settlementName)} · #${p.id}</small></span>${p.infection ? `<i class="sick" title="${esc(p.infection)}"></i>` : ''}</button>`;
+const personCard = p => `<button class="person-card ${p.alive === false ? 'gone' : ''}" data-person="${p.id}" style="--c:${cc(p.country)}"><span class="avatar">${esc(initials(p.name))}</span><span class="pc-body"><b>${esc(p.name)}</b><small>${esc(p.role || p.job || 'resident')} · ${p.age} years old${p.alive === false ? ' · deceased' : ''}</small><small>${esc(p.settlementName)} · #${p.id}</small></span>${p.infection ? `<i class="sick" title="${esc(p.infection)}"></i>` : ''}</button>`;
 const placeCard = s => {
   const max = Math.max(1, ...snap.settlements.map(x => x.population));
   return `<article class="place-card ${s.abandoned ? 'gone' : ''}" style="--c:${cc(s.country)}" data-settlement="${s.id}" role="button" tabindex="0"><div class="pl-top"><span>${esc(s.kind || 'settlement')}</span>${s.capital ? tag('★ Capital', '#f59e0b') : ''}${s.abandoned ? tag('Abandoned', '#ef4444') : ''}</div><h3>${esc(s.name)}</h3><p><i class="dot"></i>${esc(s.countryName)} · ${esc(s.terrainText || '')}</p><div class="meter"><i style="width:${Math.max(2, s.population / max * 100)}%"></i></div><div class="pl-foot"><b>${num(s.population)}</b> residents<small>#${s.id}</small></div></article>`;
@@ -463,7 +463,7 @@ const DIALOGS = {
     const n = quote(p.name), alive = p.alive !== false, parents = (p.parents || []).map(id => idx.people.get(String(id))).filter(Boolean), kids = idx.kids.get(String(p.id)) || [];
     const country = idx.countries.get(String(p.country)), place = idx.settlements.get(String(p.settlement));
     return `${dlgHead(cc(p.country), `<span class="avatar xl" style="--c:${cc(p.country)}">${esc(initials(p.name))}</span>`, 'PERSON', p.name, `${tag(p.role || p.job || 'resident', cc(p.country))}${alive ? tag('Living', '#10b981') : tag(`Died year ${p.died ?? '?'}${p.causeOfDeath ? ' · ' + p.causeOfDeath : ''}`, '#64748b')}${p.infection ? tag('Infected: ' + p.infection, '#ef4444') : ''}`)}
-    <div class="dlg-body"><div class="statgrid">${stat('Age', p.age)}${stat('Born', 'year ' + p.born)}${stat('Occupation', esc(p.job || 'resident'))}${stat('Wealth', num(p.wealth, 1))}${stat('Fame', num(p.fame, 1))}${stat('Lineage', esc(p.lineageName))}</div>
+    <div class="dlg-body"><div class="statgrid">${stat('Age', count(p.age, 'year'))}${stat('Born', 'year ' + p.born)}${stat('Occupation', esc(p.job || 'resident'))}${stat('Wealth', crowns(p.wealth, 1))}${stat('Fame', num(p.fame, 1) + ' fame')}${stat('Lineage', esc(p.lineageName))}</div>
     <div class="linkrow"><span>Country</span>${country ? chipLink('country', country) : '—'}<span>Home</span>${place ? chipLink('settlement', place) : '—'}</div>
     ${parents.length || kids.length ? `<h3 class="sub">Family</h3><div class="linkrow">${parents.length ? '<span>Parents</span>' : ''}${parents.map(x => chipLink('person', x)).join('')}${kids.length ? '<span>Children</span>' : ''}${kids.slice(0, 12).map(x => chipLink('person', x)).join('')}${kids.length > 12 ? `<small class="muted">+${kids.length - 12} more</small>` : ''}</div>` : ''}
     ${alive ? `<div class="actions"><button class="primary" data-play-as="${p.id}">${icon('user')} Play as this person</button></div>` : ''}
@@ -475,7 +475,7 @@ const DIALOGS = {
   settlement(s) {
     const n = quote(s.name), residents = (idx.residents.get(String(s.id)) || []).slice().sort((a, b) => (b.fame || 0) - (a.fame || 0)), country = idx.countries.get(String(s.country));
     return `${dlgHead(cc(s.country), `<span class="avatar xl sq" style="--c:${cc(s.country)}">${icon('home')}</span>`, (s.kind || 'settlement').toUpperCase(), s.name, `${tag(s.countryName, cc(s.country))}${s.capital ? tag('★ Capital', '#f59e0b') : ''}${s.abandoned ? tag('Abandoned', '#ef4444') : ''}`)}
-    <div class="dlg-body"><div class="statgrid">${stat('Residents', num(s.population))}${stat('Type', esc(s.kind || '—'))}${stat('Terrain', esc(s.terrainText || '—'))}${stat('Founder', esc(s.founderName || '—'))}</div>
+    <div class="dlg-body"><div class="statgrid">${stat('Residents', count(s.population, 'person', 'people'))}${stat('Type', esc(s.kind || '—'))}${stat('Terrain', esc(s.terrainText || '—'))}${stat('Founder', esc(s.founderName || '—'))}</div>
     <div class="linkrow"><span>Country</span>${country ? chipLink('country', country) : '—'}</div>
     <div class="actions"><button class="soft" data-report="${esc('settlement ' + n)}">${icon('list')} Full settlement report</button></div>
     ${settlementExtras(s)}
@@ -487,7 +487,7 @@ const DIALOGS = {
     const places = snap.settlements.filter(s => s.country === c.id && !s.abandoned && s.population > 0);
     const top = idx.living.filter(p => p.country === c.id).sort((a, b) => (b.fame || 0) - (a.fame || 0)).slice(0, 6);
     return `${dlgHead(col, `<span class="flag-dot xl" style="--c:${col}">${esc(initials(c.name).charAt(0))}</span>`, 'COUNTRY', c.name, `${tag(govLabel(c.government), col)}${tag(c.economicSystem, '#64748b')}${tag(c.eraName || '', '#b45309')}${c.conditions.map(x => tag(x, CONDITION_COLORS[x])).join('')}${enemies.map(x => tag('⚔ ' + x, '#dc2626')).join('')}`)}
-    <div class="dlg-body"><p class="muted gov-note"><b>${esc(govLabel(c.government))}.</b> ${esc(govBlurb(c.government))}</p><div class="statgrid">${stat('Residents', num(c.population))}${stat('Treasury', num(c.treasury))}${stat('Research', num(c.research))}${stat('Settlements', places.length)}${stat('Discoveries', c.technologies.length + c.innovations.length)}${stat('Ruler', esc(c.rulerName || 'none'))}${stat('Land fertility', c.terrain.fertility.toFixed(2))}${stat('Terrain defense', '×' + c.terrain.defense.toFixed(2))}</div>
+    <div class="dlg-body"><p class="muted gov-note"><b>${esc(govLabel(c.government))}.</b> ${esc(govBlurb(c.government))}</p><div class="statgrid">${stat('Residents', count(c.population, 'person', 'people'))}${stat('Treasury', crowns(c.treasury))}${stat('Research', num(c.research) + ' points')}${stat('Settlements', count(places.length, 'settlement'))}${stat('Discoveries', count(c.technologies.length + c.innovations.length, 'discovery', 'discoveries'))}${stat('Ruler', esc(c.rulerName || 'none'))}${stat('Land fertility', Math.round(c.terrain.fertility * 100) + '%')}${stat('Terrain defense', '×' + c.terrain.defense.toFixed(2))}</div>
     <div class="linkrow"><span>Land borders</span>${c.borders.map(id => idx.countries.get(String(id))).filter(Boolean).map(x => chipLink('country', x)).join('') || '<small class="muted">None. This country is isolated and cannot be invaded by land.</small>'}${c.seaNeighbors.length ? '<span>Across the sea</span>' + c.seaNeighbors.map(id => idx.countries.get(String(id))).filter(Boolean).map(x => chipLink('country', x)).join('') : ''}</div>
     <div class="linkrow"><span>Settlements</span>${places.map(s => chipLink('settlement', s)).join('') || '—'}</div>
     ${top.length ? `<div class="linkrow"><span>Notable people</span>${top.map(p => chipLink('person', p)).join('')}</div>` : ''}
@@ -503,7 +503,7 @@ const DIALOGS = {
     const [cases, rec, died, vac] = diseaseCounts(d.name), ready = d.cure >= 100 && d.active === 0, work = snap.researchers;
     const why = ready ? 'The cure is complete and nobody is infected. It is eradicated automatically at the end of the year, or you can do it now.' : `Eradication is automatic once the cure reaches 100% and nobody is infected. Right now: cure ${d.cure.toFixed(0)}%, ${num(d.active)} infected.`;
     return `${dlgHead(courseColor, `<span class="avatar xl sq" style="--c:${courseColor}">${icon('dna')}</span>`, 'DISEASE', d.name, `${tag(d.course, courseColor)}${tag(d.transmission || 'contact', '#64748b')}${cureStatus(d)}`)}
-    <div class="dlg-body"><div class="statgrid">${stat('Infected now', num(d.active))}${stat('Recovered', num(rec))}${stat('Died', num(died))}${stat('Total cases', num(cases))}${stat('Vaccinated', num(vac))}${stat('Immunity', (d.immunityYears ?? '—') + ' yrs')}</div>
+    <div class="dlg-body"><div class="statgrid">${stat('Infected now', count(d.active, 'person', 'people'))}${stat('Recovered', count(rec, 'person', 'people'))}${stat('Died', count(died, 'person', 'people'))}${stat('Total cases', count(cases, 'case'))}${stat('Vaccinated', count(vac, 'person', 'people'))}${stat('Immunity', (d.immunityYears ?? '—') + ' yrs')}</div>
     ${outcomeBar(d.active, rec, died, cases)}${outcomeLegend(d.active, rec, died)}
     <h3 class="sub">Cases per year</h3>${triChart(snap.healthStats.diseases[d.name]?.timeline || [])}
     <h3 class="sub">Cure and eradication</h3><div class="cure-box"><div class="cure-top"><b>${d.cure.toFixed(1)}%</b><span>cure progress</span></div><div class="meter big"><i style="width:${Math.max(1, d.cure)}%;background:#14b8a6"></i></div>
@@ -563,7 +563,7 @@ function applyTechFilter() {
 function countryExtras(c) {
   const st = c.systems; if (!st) return '';
   const n = quote(c.name), biggest = livePlaces().filter(s => s.country === c.id).sort((a, b) => b.population - a.population)[0], parties = snap.expeditions.filter(e => e.country === c.id).length;
-  return `<h3 class="sub">How this country works</h3><div class="statgrid">${stat('Science output', '×' + st.research.toFixed(2))}${stat('Culture', num(st.culture))}${stat('Trade', st.trade.toFixed(1))}${stat('Town-founding drive', '×' + st.expansion.toFixed(2))}${stat('Disease spread', '×' + st.infection_mult.toFixed(2))}${stat('Settler parties', parties)}</div>
+  return `<h3 class="sub">How this country works</h3><div class="statgrid">${stat('Science output', '×' + st.research.toFixed(2))}${stat('Culture', num(st.culture) + ' points')}${stat('Trade', st.trade.toFixed(1) + ' points')}${stat('Town-founding drive', '×' + st.expansion.toFixed(2))}${stat('Disease spread', '×' + st.infection_mult.toFixed(2))}${stat('Settler parties', count(parties, 'party', 'parties'))}</div>
     <div class="actions"><button class="soft" data-systems-country="${c.id}">${icon('network')} See every effect</button>${biggest ? `<button class="soft" data-influence-go="expedition:${biggest.id}">${icon('compass')} Spark an expedition</button>` : ''}</div>`;
 }
 
@@ -590,7 +590,7 @@ let storyCache = new Map();
 function storyHtml(s) {
   if (!s) return '<p class="muted">No record.</p>';
   const st = s.standing, n = s.now;
-  const now = n ? `<p class="life-now">Now ${esc(n.job)}${n.role ? `, ${esc(n.role)}` : ''} in ${esc(n.settlement)}, ${esc(n.country)} · wealth ${num(n.wealth)} · fame ${Math.round(n.fame)}${n.overlay ? ' <em>(in their own story: the world has not caught up)</em>' : ''}</p>` : '';
+  const now = n ? `<p class="life-now">Now ${esc(n.job)}${n.role ? `, ${esc(n.role)}` : ''} in ${esc(n.settlement)}, ${esc(n.country)} · ${crowns(n.wealth)} · ${Math.round(n.fame)} fame${n.overlay ? ' <em>(in their own story: the world has not caught up)</em>' : ''}</p>` : '';
   return `<p class="life-summary">${tag(`${st.rank} · ${st.score}`, '#8b5cf6')} ${esc(s.summary)}</p>${now}<ol class="life-lines">${s.lines.map(l => `<li><b>Year ${l.year}</b><span>${esc(l.text)}</span></li>`).join('')}</ol>`;
 }
 async function fillStory() {
@@ -608,15 +608,19 @@ function openReport(title, text) {
 
 // ---------- rendering ----------
 function renderNav() {
-  $('#navigation').innerHTML = SECTIONS.filter(s => s[0] !== 'person' || snap?.player).map(([id, label, ic]) => {
+  $('#navigation').innerHTML = SECTIONS.map(([id, label, ic]) => {
     const badge = id === 'wars' && snap?.wars.length ? `<em>${snap.wars.length}</em>` : id === 'health' && snap ? (n => n ? `<em>${n > 999 ? '999+' : n}</em>` : '')(idx.living.filter(p => p.infection).length) : '';
     return `<button data-tab="${id}" class="${section === id ? 'active' : ''}" ${section === id ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span>${badge}</button>`;
   }).join('');
 }
 function renderTop() {
   const s = SECTIONS.find(x => x[0] === section);
-  const pm = section === 'person' && snap?.player; document.body.classList.toggle('pm-mode', !!pm); // playing a person: the simulation's own controls step aside
-  $('#page-title').textContent = pm ? snap.player.name : s[1]; $('#page-description').textContent = pm ? `Year ${snap.player.next.year} · ${snap.player.next.name}` : s[3];
+  const pl = snap?.player, pm = mode !== 'world' && !!pl;
+  for (const m of ['world', 'person', 'split']) document.body.classList.toggle('mode-' + m, mode === m);
+  document.body.classList.toggle('pm-mode', pm); // playing a person: the world's sidebar steps aside
+  $$('[data-mode]').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.classList.toggle('off', b.dataset.mode !== 'world' && !pl); });
+  $('#page-title').textContent = mode === 'person' && pl ? pl.name : mode === 'split' && pl ? 'World and person' : s[1];
+  $('#page-description').textContent = mode === 'person' && pl ? `Year ${pl.next.year} · ${pl.next.name}` : mode === 'split' && pl ? `${s[1]} on the left, ${pl.name} on the right` : s[3];
   $('#year-num').textContent = snap ? snap.year : 0;
   const seedBox = $('#seed-input'); if (seedBox && snap && document.activeElement !== seedBox) seedBox.value = snap.geoSeed;
   $('#undo').disabled = busy || !snap?.canUndo;
@@ -625,12 +629,14 @@ function renderTop() {
 }
 function render(force = false) {
   if (!snap) return;
-  if (section === 'person' && !snap.player) section = 'overview'; // nobody is being played any more
+  if (mode !== 'world' && !snap.player) mode = 'world'; // nobody is being played any more
   renderNav(); renderTop();
-  $('#content').innerHTML = VIEWS[section]();
-  if (RESULTS[section]) renderResults();
-  if (section === 'overview' || section === 'map') { $('#map-slot').append(mapHost); map.redraw(); renderLegend(); }
-  if (section === 'tech') { applyTechFilter(); const w = $('.techwrap'); if (w) { if (techScroll) { w.scrollLeft = techScroll.x; w.scrollTop = techScroll.y; } else w.scrollLeft = Number(w.dataset.scroll) || 0; } }
+  const kept = $$('.split-l,.split-r').map(e => e.scrollTop);
+  $('#content').innerHTML = mode === 'person' ? VIEWS.person() : mode === 'split' ? `<div class="split"><section class="split-l" aria-label="The world">${worldNav()}${VIEWS[section]()}</section><section class="split-r" aria-label="Your person">${VIEWS.person()}</section></div>` : VIEWS[section]();
+  $$('.split-l,.split-r').forEach((e, i) => { e.scrollTop = kept[i] ?? 0; });
+  if (mode !== 'person' && RESULTS[section]) renderResults();
+  if (mode !== 'person' && (section === 'overview' || section === 'map')) { $('#map-slot').append(mapHost); map.redraw(); renderLegend(); }
+  if (mode !== 'person' && section === 'tech') { applyTechFilter(); const w = $('.techwrap'); if (w) { if (techScroll) { w.scrollLeft = techScroll.x; w.scrollTop = techScroll.y; } else w.scrollLeft = Number(w.dataset.scroll) || 0; } }
   refreshDialog(); renderChoice();
 }
 // A life choice waiting for the person you play: a pop-up nobody can dismiss, shown over whatever page is open.
@@ -645,6 +651,7 @@ function renderLegend() { const el = $('#map-legend'); if (el) el.innerHTML = ma
 function focusMap(where) {
   $$('dialog[open]').forEach(d => d.close());
   mapView = 'geo'; map.setView('geo');
+  if (mode === 'person') mode = 'split'; // the map opens beside the person
   if (section !== 'map') { section = 'map'; view.search = ''; }
   render(true);
   const spot = where(); if (spot) { map.focus(spot[0], spot[1], 3.6); renderLegend(); window.scrollTo({ top: 0 }); }
@@ -676,7 +683,12 @@ let techDrag = null;
 document.addEventListener('pointerdown', e => { const w = e.target.closest?.('.techwrap'); if (w && !e.target.closest('.tnode')) techDrag = { w, x: e.clientX, y: e.clientY, sx: w.scrollLeft, sy: w.scrollTop }; });
 document.addEventListener('pointermove', e => { if (techDrag) { techDrag.w.scrollLeft = techDrag.sx - (e.clientX - techDrag.x); techDrag.w.scrollTop = techDrag.sy - (e.clientY - techDrag.y); } });
 document.addEventListener('pointerup', () => { techDrag = null; });
-function switchSection(id) { section = id; view.search = ''; view.country = ''; view.page = 0; view.job = ''; view.infected = false; view.eventCat = ''; view.techOnly = ''; render(true); window.scrollTo({ top: 0 }); }
+function worldNav() { return `<nav class="wnav" aria-label="World pages">${SECTIONS.map(([id, label]) => `<button data-tab="${id}" class="${section === id ? 'on' : ''}">${label}</button>`).join('')}</nav>`; }
+function setMode(m) {
+  if (m !== 'world' && !snap?.player) { toast('Nobody is being played yet. Open someone on the People page and choose “Play as this person”.', 'warn'); if (section !== 'people') switchSection('people'); return; }
+  mode = m; render(true); window.scrollTo({ top: 0 });
+}
+function switchSection(id) { if (mode === 'person') mode = 'world'; section = id; view.search = ''; view.country = ''; view.page = 0; view.job = ''; view.infected = false; view.eventCat = ''; view.techOnly = ''; render(true); window.scrollTo({ top: 0 }); }
 
 // ---------- map ----------
 const mapHost = document.createElement('div'); mapHost.className = 'map-host';
@@ -695,7 +707,7 @@ const map = new WorldMap(mapHost, {
     const it = hit.item, rect = mapHost.getBoundingClientRect();
     tip.innerHTML = hit.type === 'ping' ? `<b>${esc(it.headline)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ''}<span>Year ${it.year} · click to open</span>`
       : hit.type === 'person'
-      ? `<b>${esc(it.name)}</b><span>${esc(it.role || it.job || 'resident')} · age ${it.age}</span><span>${esc(it.settlementName)} · wealth ${num(it.wealth)}${it.infection ? ' · ' + esc(it.infection) : ''}</span>`
+      ? `<b>${esc(it.name)}</b><span>${esc(it.role || it.job || 'resident')} · ${it.age} years old</span><span>${esc(it.settlementName)} · ${crowns(it.wealth)}${it.infection ? ' · ' + esc(it.infection) : ''}</span>`
       : hit.type === 'expedition' ? `<b>${esc(it.countryName)} settlers</b><span>${it.people} people from ${esc(it.originName)}</span><span>${it.kind === 'found' ? 'Heading to found a new town' : 'Heading to ' + esc(it.targetName || 'a new home')} · about ${etaYears(it)} yr</span>`
       : hit.type === 'army' ? `<b>${esc(it.countryName)} army</b><span>${num(it.men)} ${esc(it.unit || 'soldiers')} from ${esc(it.originName)}</span><span>${it.state === 'besieging' ? 'Besieging' : 'Marching on'} ${esc(it.objectiveName)} (${esc(it.enemyName)})</span>`
       : hit.type === 'caravan' ? `<b>${it.size >= 40 ? 'Large merchant band' : 'Merchant band'}</b><span>${it.size} ${esc(it.countryName)} merchants with ${esc(it.cargo)}</span><span>${esc(it.originName)} → ${esc(it.destName)}${it.mode === 'sea' ? ' by ship' : ''}</span>${it.carries ? `<span>Carrying ${esc(it.carries)}</span>` : ''}`
@@ -740,7 +752,7 @@ function setBusy(v) {
 }
 function showError(error) { $('#error').hidden = false; $('#error').textContent = error?.message || String(error); playing = false; stopFlag = true; updatePlay(); }
 async function work(fn) { if (busy) return false; setBusy(true); $('#error').hidden = true; try { await fn(); return true; } catch (e) { showError(e); return false; } finally { setBusy(false); } }
-function updatePlay() { const on = playing || running, pm = document.body.classList.contains('pm-mode'); $('#play').innerHTML = on ? `${icon('stop')} ${pm ? 'Pause' : 'Stop'}` : `${icon('play')} ${pm ? 'Live on' : 'Play'}`; $('#play').classList.toggle('stop', on); }
+function updatePlay() { const on = playing || running, pm = mode === 'person'; $('#play').innerHTML = on ? `${icon('stop')} ${pm ? 'Pause' : 'Stop'}` : `${icon('play')} ${pm ? 'Live on' : 'Play'}`; $('#play').classList.toggle('stop', on); }
 function setProgress(i, n) { $('#progress').textContent = i ? `Simulating ${i} / ${n}` : ''; $('#progress').hidden = !i; }
 // A year plays out as four seasons spread over the time its travellers need to walk their hops (at least a short minimum).
 // The speed setting is the time to cross one tile; autoplay rests a little after the last hop.
@@ -866,7 +878,7 @@ function influenceGo(kind, id) {
 async function startPlaying(id) {
   playing = false; stopFlag = true; updatePlay();
   if (snap.player && String(snap.player.id) !== String(id) && !window.confirm('Switch to this person? You stop playing ' + snap.player.name + '.')) return;
-  await work(async () => { await sim.playAs(id); setSnap(await sim.getSnapshot()); $$('dialog[open]').forEach(dd => dd.close()); section = 'person'; render(true); window.scrollTo({ top: 0 }); });
+  await work(async () => { await sim.playAs(id); setSnap(await sim.getSnapshot()); $$('dialog[open]').forEach(dd => dd.close()); if (mode === 'world') mode = 'person'; render(true); window.scrollTo({ top: 0 }); });
 }
 async function playSeasonUI(act, arg) {
   playing = false; stopFlag = true; updatePlay();
@@ -922,11 +934,11 @@ async function queueUI(act, arg) {
 async function succeedUI(pick) {
   await work(async () => {
     const r = await sim.succeed(pick);
-    setSnap(r.snapshot); section = 'person'; render(true); window.scrollTo({ top: 0 });
+    setSnap(r.snapshot); if (mode === 'world') mode = 'person'; render(true); window.scrollTo({ top: 0 });
     if (r.view?.log?.[0]) toast(r.view.log[0].text);
   });
 }
-async function stopPlaying() { await work(async () => { await sim.stopPlaying(); setSnap(await sim.getSnapshot()); if (section === 'person') section = 'overview'; render(true); toast('You stopped playing.'); }); }
+async function stopPlaying() { await work(async () => { await sim.stopPlaying(); setSnap(await sim.getSnapshot()); mode = 'world'; render(true); toast('You stopped playing.'); }); }
 
 // ---------- global clicks ----------
 document.addEventListener('click', e => {
@@ -937,7 +949,8 @@ document.addEventListener('click', e => {
   if ((el = t.closest('[data-choice]'))) { chooseUI(el.dataset.choice); return; }
   if ((el = t.closest('[data-play-heir]'))) { succeedUI(el.dataset.playHeir); return; }
   if ((el = t.closest('[data-play-as]'))) { startPlaying(el.dataset.playAs); return; }
-  if ((el = t.closest('[data-pm-main]'))) { setMain(el.dataset.pmMain); render(true); return; }
+  if ((el = t.closest('[data-mode]'))) { setMode(el.dataset.mode); return; }
+  if ((el = t.closest('[data-pm-main]'))) { setMain(el.dataset.pmMain); render(true); $('.split-r')?.scrollTo(0, 0); return; }
   if ((el = t.closest('[data-ch]'))) { setChannel(el.dataset.ch); render(true); return; }
   if ((el = t.closest('[data-sector]'))) { setSector(el.dataset.sector); render(true); return; }
   if ((el = t.closest('[data-firm-edit]'))) { const [fid, what] = el.dataset.firmEdit.split(':'); firmEditUI(fid, what); return; }

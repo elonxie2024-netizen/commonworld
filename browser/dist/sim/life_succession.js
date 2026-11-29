@@ -12,6 +12,7 @@
 // The simulation settles money itself (a dead person's fortune is split among their children); the heir's bequest here
 // tops that up to their share, so choosing well matters. Nothing here draws from the simulation's random stream.
 import {OFFICES} from './civic.js';
+import {money} from './units.js';
 import {info, title_of} from './governments.js';
 import {unit} from './life_seasons.js';
 import {newStats, defaultFocus} from './life_careers.js';
@@ -126,7 +127,7 @@ export function succeed(sim, life, pick) {
     if (life.flow && gets.wealth && c && ![...sim.people.values()].some(q => q.parents?.includes(pl.id))) c.treasury = Math.max(0, c.treasury - gets.wealth); // no children: the world had sent the fortune to the treasury
     if (gets.office?.ok && gets.office.mode === 'inherited' && gets.office.title !== title_of(c?.government)) life.apply(sim, p, {role: gets.office.title});
     life.add(p.id, when, 'heir', pl.id, gets.wealth);
-    if (gets.wealth) bits.push(`${Math.round(gets.wealth).toLocaleString('en-US')} in money`);
+    if (gets.wealth) bits.push(money(gets.wealth));
     if (gets.fame) bits.push(`a share of their fame (${gets.fame})`);
     if (gets.office?.ok) bits.push(`the office of ${gets.office.title}`);
   }

@@ -19,7 +19,7 @@ import {mods, gainTrait} from './life_traits.js';
 
 export const COOLDOWN = {war: 4, plague: 3, famine: 3, settlers: 2, office: 3, rival: 5, ...MOMENT.COOLDOWN};
 export const KINDS = Object.keys(COOLDOWN);
-const money = n => Math.round(n).toLocaleString('en-US');
+import {money} from './units.js';
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const NEEDS_FLOW = 'Needs “People shape the world” switched on.';
 
