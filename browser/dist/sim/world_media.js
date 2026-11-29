@@ -10,13 +10,13 @@ import {classify} from '../news.js';
 
 // The channel ids are kept in saves; their names say plainly what each one covers.
 export const CHANNELS = {
-  herald:  {name: 'The National Times', short: 'Politics', color: '#4338ca', slogan: 'Government, war and diplomacy since the first treaty', beat: 'Politics, war and diplomacy'},
-  ledger:  {name: 'The Financial Courier', short: 'Business', color: '#b45309', slogan: 'Trade, firms and the price of everything', beat: 'Trade, firms and markets'},
-  lantern: {name: 'The Review', short: 'Arts', color: '#a855f7', slogan: 'Theatre, books, music and ideas', beat: 'Arts, festivals and ideas'},
-  furrow:  {name: 'The Agricultural Gazette', short: 'Land', color: '#15803d', slogan: 'Harvests, weather and the state of the land', beat: 'Harvests, weather and disasters'},
-  sage:    {name: 'The Scientific Observer', short: 'Science', color: '#0369a1', slogan: 'Research, medicine and public health', beat: 'Science, medicine and discovery'},
-  hearth:  {name: 'The Daily Tribune', short: 'Local', color: '#be185d', slogan: 'News from your town, every day', beat: 'Towns, families and local life'},
-  whisper: {name: 'The Evening Standard', short: 'Society', color: '#64748b', slogan: 'Courts, society and the talk of the town', beat: 'Trials, scandal and fashion'}
+  herald:  {name: 'The National Times', short: 'National Times', color: '#4338ca', slogan: 'Government, war and diplomacy since the first treaty', beat: 'Politics, war and diplomacy'},
+  ledger:  {name: 'The Financial Courier', short: 'Financial Courier', color: '#b45309', slogan: 'Trade, firms and the price of everything', beat: 'Trade, firms and markets'},
+  lantern: {name: 'The Review', short: 'Review', color: '#a855f7', slogan: 'Theatre, books, music and ideas', beat: 'Arts, festivals and ideas'},
+  furrow:  {name: 'The Agricultural Gazette', short: 'Agricultural Gazette', color: '#15803d', slogan: 'Harvests, weather and the state of the land', beat: 'Harvests, weather and disasters'},
+  sage:    {name: 'The Scientific Observer', short: 'Scientific Observer', color: '#0369a1', slogan: 'Research, medicine and public health', beat: 'Science, medicine and discovery'},
+  hearth:  {name: 'The Daily Tribune', short: 'Daily Tribune', color: '#be185d', slogan: 'News from your town, every day', beat: 'Towns, families and local life'},
+  whisper: {name: 'The Evening Standard', short: 'Evening Standard', color: '#64748b', slogan: 'Courts, society and the talk of the town', beat: 'Trials, scandal and fashion'}
 };
 const BEAT = {war: 'herald', peace: 'herald', politics: 'herald', disaster: 'furrow', crisis: 'furrow', health: 'sage', cure: 'sage', tech: 'sage', economy: 'ledger', culture: 'lantern', expansion: 'hearth', migration: 'hearth', building: 'hearth', places: 'hearth', edit: 'hearth', news: 'hearth'};
 

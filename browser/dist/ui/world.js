@@ -26,7 +26,7 @@ export function front(world, limit = 7) {
   return out.map(s => { const c = chOf(world, s.ch); return {tag: c.short.toUpperCase(), color: c.color, score: s.score, headline: s.head, sub: s.sub, year: s.year, message: s.text || `${s.head}\n${s.sub}\n\nReported by ${c.name} (${c.slogan.toLowerCase()}).`}; });
 }
 
-const filterBar = (w, esc) => `<div class="ch-bar"><button class="${channel === 'all' ? 'on' : ''}" data-ch="all">All channels</button>${w.channels.map(c => `<button class="${channel === c.id ? 'on' : ''}" data-ch="${c.id}" style="--c:${c.color}" title="${esc(c.slogan)}">${esc(c.short)}</button>`).join('')}</div>`;
+const filterBar = (w, esc) => `<div class="ch-bar"><button class="${channel === 'all' ? 'on' : ''}" data-ch="all">All papers</button>${w.channels.map(c => `<button class="${channel === c.id ? 'on' : ''}" data-ch="${c.id}" style="--c:${c.color}" title="${esc(c.slogan)}">${esc(c.short)}</button>`).join('')}</div>`;
 
 function storyRow(s, w, h, near = null) {
   const {esc} = h, c = chOf(w, s.ch);
@@ -48,7 +48,7 @@ export function newsPage(w, h, near = null) {
   const {esc, panel} = h;
   const list = w.stories.filter(s => channel === 'all' || s.ch === channel).slice(0, 80);
   const c = channel === 'all' ? null : chOf(w, channel);
-  const desk = c ? `<div class="desk" style="--c:${c.color}"><b>${esc(c.name)}</b><span>${esc(c.slogan)}</span><small>Covers: ${esc(c.beat)}</small></div>` : `<div class="desk all"><b>Seven channels, each with its own beat</b><small>${w.channels.map(x => `${esc(x.short)}: ${esc(x.beat.toLowerCase())}`).join(' · ')}</small></div>`;
+  const desk = c ? `<div class="desk" style="--c:${c.color}"><b>${esc(c.name)}</b><span>${esc(c.slogan)}</span><small>Covers: ${esc(c.beat)}</small></div>` : `<div class="desk all"><b>Seven newspapers, each with its own beat</b><small>${w.channels.map(x => `${esc(x.short)}: ${esc(x.beat.toLowerCase())}`).join(' · ')}</small></div>`;
   return `<div class="wgrid"><div class="wcol">${panel('The press', 'Only the stories that matter are printed.', `<div class="pad">${filterBar(w, esc)}${desk}<div class="stories">${list.map(s => storyRow(s, w, h, near)).join('') || h.empty('Nothing has been reported yet. Advance a few years.')}</div></div>`)}</div><aside class="wcol">${cultureSide(w, h)}</aside></div>`;
 }
 

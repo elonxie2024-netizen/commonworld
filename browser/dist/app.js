@@ -24,7 +24,7 @@ const SECTIONS = [
   ['tech', 'Tech tree', 'tree', 'Fifteen ages of discovery: what each country knows, is researching, and what it unlocks.'],
   ['health', 'Health', 'pulse', 'Diseases, active infections, and outbreaks.'],
   ['wars', 'Wars', 'swords', 'Active conflicts and peace negotiations.'],
-  ['news', 'Press & culture', 'star', 'Seven channels report what matters, and the arts the world makes: premieres, schools of thought, the Grand Cup.'],
+  ['news', 'Press & culture', 'star', 'Seven newspapers report what matters, and the arts the world makes: premieres, societies, the Inter-Town Cup.'],
   ['business', 'Business', 'chart', 'Every firm in the world: what it makes, who founded it, how it is doing, and the market.'],
   ['events', 'Event log', 'list', 'Everything that has happened, newest first.']
 ];
