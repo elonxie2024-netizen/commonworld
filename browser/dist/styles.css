@@ -980,3 +980,9 @@ body.pm-mode .tag{text-transform:none}
 .title{min-width:0}.title p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 .topbar-left{flex-wrap:nowrap}.title h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:1179px){.topbar-left{flex-wrap:wrap}}
 .title{flex:1 1 0}.title p{max-width:none}
+
+dialog.ask{width:min(420px,calc(100vw - 24px));padding:26px}.ask-body p{margin:0 0 18px;font-size:15px;line-height:1.5}.ask-body .actions{display:flex;justify-content:flex-end;gap:10px}
+/* First-visit strip on the Overview */
+.welcome{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp3,14px) var(--sp4,20px);padding:var(--sp3,14px) var(--sp4,20px);margin-bottom:var(--sp4,20px);border:1px solid var(--line,#e4e6f4);border-left:4px solid #5b5bf0;border-radius:14px;background:var(--card,#fff)}
+.welcome-text{flex:1 1 320px;min-width:0}.welcome-text h2{margin:0 0 4px;font-size:17px}.welcome-text p{margin:0;color:var(--muted,#667);font-size:14px;line-height:1.45}
+.welcome-go{display:flex;flex-wrap:wrap;align-items:center;gap:10px}

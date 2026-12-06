@@ -116,6 +116,19 @@ function setSnap(s) {
 }
 const cc = id => PALETTE[(idx?.cIndex.get(String(id)) ?? 0) % PALETTE.length];
 const activeCountries = () => snap.countries.filter(c => c.population > 0 || c.ended == null);
+// A first-visit strip on the Overview: what this is, and two ways in. It is part of the page (no pop-up) and goes away for good once used or hidden.
+// Confirmations are drawn in the page, not with window.confirm: a sandboxed iframe (itch.io, other embeds) can block native modals.
+const ask = msg => new Promise(res => {
+  const d = document.createElement('dialog'); d.className = 'ask'; let ok = false;
+  d.innerHTML = `<div class="ask-body"><p>${esc(msg)}</p><div class="actions"><button data-a="no">Cancel</button><button class="primary" data-a="yes">OK</button></div></div>`;
+  d.onclick = e => { const b = e.target.closest('[data-a]'); if (b) { ok = b.dataset.a === 'yes'; d.close(); } };
+  d.onclose = () => { d.remove(); res(ok); };
+  document.body.append(d); d.showModal(); d.querySelector('[data-a="yes"]').focus();
+});
+let welcomeHidden = false;
+try { welcomeHidden = localStorage.getItem('commonworld-welcome') === 'off'; } catch {}
+const hideWelcome = () => { welcomeHidden = true; try { localStorage.setItem('commonworld-welcome', 'off'); } catch {} };
+const welcome = () => (snap.player || welcomeHidden) ? '' : `<section class="welcome"><div class="welcome-text"><h2>Commonworld is a civilization simulator</h2><p>A world of people, towns and countries runs itself, year by year. Watch it unfold, or live in it as one person.</p></div><div class="welcome-go"><button class="primary" data-welcome="person">${icon('user')} Play as a person</button><button data-welcome="watch">${icon('play')} Watch the world</button><button class="link" data-welcome="hide">Hide this</button></div></section>`;
 const livePlaces = () => snap.settlements.filter(s => !s.abandoned && s.population > 0);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const firstLine = t => String(t).split('\n').find(l => l.trim()) || 'Done.';
@@ -259,7 +272,7 @@ const VIEWS = {
       <button class="lead-story" data-news="0" style="--c:${lead.color}"><span class="ntag">${lead.tag}</span><h2>${esc(lead.headline)}</h2>${lead.sub ? `<p>${esc(lead.sub)}</p>` : ''}</button>
       <div class="headlines">${rest.map((n, i) => `<button class="headline" data-news="${i + 1}" style="--c:${n.color}"><span class="ntag">${n.tag}</span><div><b>${esc(n.headline)}</b>${n.sub ? `<small>${esc(n.sub)}</small>` : ''}</div><time>Y${n.year}</time></button>`).join('')}</div>
       <button class="link news-more" data-tab="news">The press and culture →</button> <button class="link news-more" data-tab="events">Full event log →</button></section>`;
-    return `<div class="ov-grid"><div class="ov-main">
+    return `${welcome()}<div class="ov-grid"><div class="ov-main">
     <div class="kpis compact">${kpi('Population', num(snap.population), `+${num(snap.births)} / −${num(snap.deaths)} last year`, 'users', '#5b5bf0')}${kpi('Settlements', num(places.length), `${parties().length} settler parties · ${snap.projects.length} building`, 'home', '#14b8a6')}${kpi('Countries', num(countries.length), `${snap.countries.length - countries.length} dissolved`, 'flag', '#f97316')}${kpi('Infections', num(infected), `${snap.diseases.filter(d => d.active).length} ${snap.diseases.filter(d => d.active).length === 1 ? 'disease' : 'diseases'} active`, 'pulse', '#ef4444')}${kpi('Wars', num(snap.wars.length), snap.wars.length ? 'Active conflicts' : 'All at peace', 'swords', '#f59e0b')}${kpi('Discoveries', num(found), `of ${num(snap.catalog.foundations + snap.catalog.innovations)}`, 'bulb', '#8b5cf6')}</div>
     ${mapPanel(false)}
     <div class="grid-2 compact-charts">${panel('Population', `${num(snap.population)} living`, lineChart(reports.map(r => Number(r.population)), '#5b5bf0', reports.map(r => r.year)))}${panel('Births and deaths', 'Last 40 years', pairChart(snap.reports || []))}</div>
@@ -789,7 +802,7 @@ function toast(text, kind = 'ok') {
 // to: 'toast' (edits from buttons/forms), 'report' (information dialogs), 'dock' (typed console commands)
 async function runCmd(text, { confirm: msg, to = 'toast' } = {}) {
   text = text.trim(); if (!text) return false;
-  if (msg && !window.confirm(msg)) return false;
+  if (msg && !(await ask(msg))) return false;
   playing = false; stopFlag = true; updatePlay();
   return work(async () => {
     const r = await sim.command(text);
@@ -877,7 +890,7 @@ function influenceGo(kind, id) {
 // Playing one person: choices go to the worker one season at a time; a new year only starts when spring does.
 async function startPlaying(id) {
   playing = false; stopFlag = true; updatePlay();
-  if (snap.player && String(snap.player.id) !== String(id) && !window.confirm('Switch to this person? You stop playing ' + snap.player.name + '.')) return;
+  if (snap.player && String(snap.player.id) !== String(id) && !(await ask('Switch to this person? You stop playing ' + snap.player.name + '.'))) return;
   await work(async () => { await sim.playAs(id); setSnap(await sim.getSnapshot()); $$('dialog[open]').forEach(dd => dd.close()); if (mode === 'world') mode = 'person'; render(true); window.scrollTo({ top: 0 }); });
 }
 async function playSeasonUI(act, arg) {
@@ -948,6 +961,13 @@ document.addEventListener('click', e => {
   if ((el = t.closest('[data-report]'))) { runCmd(el.dataset.report, { to: 'report' }); return; }
   if ((el = t.closest('[data-choice]'))) { chooseUI(el.dataset.choice); return; }
   if ((el = t.closest('[data-play-heir]'))) { succeedUI(el.dataset.playHeir); return; }
+  if ((el = t.closest('[data-welcome]'))) {
+    const what = el.dataset.welcome; hideWelcome();
+    if (what === 'person') { const adults = idx.living.filter(p => p.age >= 18 && p.age <= 50), pool = adults.length ? adults : idx.living; if (pool.length) startPlaying(pool[Math.floor(Math.random() * pool.length)].id); else render(true); }
+    else if (what === 'watch') { render(true); togglePlay(); }
+    else render(true);
+    return;
+  }
   if ((el = t.closest('[data-play-as]'))) { startPlaying(el.dataset.playAs); return; }
   if ((el = t.closest('[data-mode]'))) { setMode(el.dataset.mode); return; }
   if ((el = t.closest('[data-pm-main]'))) { setMain(el.dataset.pmMain); render(true); $('.split-r')?.scrollTo(0, 0); return; }
@@ -999,10 +1019,10 @@ $$('[data-years]').forEach(b => { b.onclick = () => { playing = false; runYears(
 $('#play').onclick = togglePlay;
 $('#undo').onclick = () => runCmd('undo');
 $('#new-world').onclick = () => { playing = false; stopFlag = true; $('#new-form [name=seed]').value = randomSeed(); $('#new-dialog').showModal(); };
-$('#seed-form').onsubmit = e => {
+$('#seed-form').onsubmit = async e => {
   e.preventDefault(); const seed = Number($('#seed-input').value);
   if (!Number.isSafeInteger(seed) || seed < 1) { toast('Enter a whole number of 1 or more.'); return; }
-  if (snap && snap.year > 0 && !confirm(`Start a new world from seed ${seed}? This replaces the current one; save first to keep it.`)) return;
+  if (snap && snap.year > 0 && !(await ask(`Start a new world from seed ${seed}? This replaces the current one; save first to keep it.`))) return;
   playing = false; stopFlag = true;
   work(async () => { setSnap(await sim.create({ population: Number($('#new-form [name=population]').value) || 2000, seed, shapeWorld: true })); section = 'overview'; render(true); toast(`New world from seed ${seed}.`); });
 };

@@ -1,31 +1,47 @@
 # Commonworld
 
-A civilization simulator that runs in your browser. 
+**▶ Play it in your browser: https://elonxie2024-netizen.github.io/commonworld/**
 
-**Play it online: https://elonxie2024-netizen.github.io/commonworld/**. 
+No install, no account. Works on desktop and phone.
 
-Or double-click
-`Start Civilization.cmd` (Windows), or run `node browser/serve.mjs` and open
-http://127.0.0.1:8765. Advance the world one year at a time and click anything on
-the map (towns, tiles, armies, settlers, merchants) to inspect it. The bar at the
-bottom nudges the world: spark an expedition, seed an idea, shift diplomacy or
-unleash a disaster, each aimed by clicking the map. Right-click anything (or
-press Edit in its panel) to change it directly, and use World rules at the end
-of the bar for the world's own settings. Big events leave pings you can click
-to jump to them.
+Commonworld is a civilization simulator. A world of about 2,000 people, their towns and four countries runs by itself, year by year: people are born, work, trade, get sick, found towns, fight wars and discover new technology. You can watch it, nudge it, or live in it as one person.
 
-The text console described below is still there for power users: press `~`
-(or the backtick key) to open it. Inspection commands do not advance time,
-consume random numbers, or change the simulation. Editing commands change the
-world immediately without advancing time.
+## Two ways to play
 
-The default is 2,000 people across four countries. The simulator is plain
-JavaScript (ES modules, no build step, no packages to install); the only
-requirement is Node.js, or the portable copy bundled in `browser/tools/`.
-See [browser/README.md](browser/README.md) for the dashboard and for how the
-code is laid out.
+**Watch the world.** Press **Play** and the years go by. Click anything on the map (a town, a tile, an army, a trade caravan, a person) to see what is happening there. The news shows what matters, and the bar at the bottom lets you nudge things: send out settlers, seed an idea, change relations between countries, or cause a disaster.
 
-## Commands
+**Play as a person.** Pick anyone and choose *Play as this person* (or press **Play as a person** on the first screen). You get a trade, money, health and a family. Each season you choose a focus (work, trade, study, travel, run for office) and respond to what the world throws at you: wars, plagues, famines and ordinary life. When you die, you choose which relative carries on. Your choices can change the real world.
+
+The **World / Person / Split** buttons at the top switch between the two, or show both side by side.
+
+## What is in it
+
+- **A real map:** continents, islands, rivers, resources that run out and refill, and disasters that follow the geography (floods on coasts, fires in forests, earthquakes in mountains). Settlers walk or sail to found new towns.
+- **259 discoveries in 15 ages,** from the Old Stone Age to the Electric Age, drawn as a tech tree. Technology changes farming, war, medicine, trade, ships and what buildings look like.
+- **Eleven forms of government** (monarchy, republic, democracy, empire, theocracy and more) that change how countries fight, trade, tax and choose rulers.
+- **Economy and firms:** goods, prices, trade between countries, and companies from mills to railways that open as technology arrives, grow, go public or fail.
+- **Seven newspapers** (The National Times, The Financial Courier, The Review and four more) report wars, markets, discoveries, trials, festivals, a literary prize and an Inter-Town Cup.
+- **Disease and health:** outbreaks spread along roads and borders, with cures, immunity and eradication.
+- **Person mode,** with ten pages for your character: Overview, Routine, Character, Goals, Wealth, Business, People, Place, News and Journal. It also has ambitions, perks, property, rivals, partners and heirs.
+- **Save and open** a world as a file. A seed gives you the same world every time.
+- **For tinkerers:** right-click anything to edit it, and press `~` for a text console with a full command language (reference below).
+
+## Run it yourself
+
+You do not need to. If you want a local copy: install [Node.js](https://nodejs.org) and run `node browser/serve.mjs`, then open http://127.0.0.1:8765. On Windows, double-click `Start Civilization.cmd` instead (it includes its own Node). It is plain JavaScript with no build step and no packages.
+
+To host it on itch.io or any other site, run `node browser/tools/build_itch.mjs`. It writes `browser/itch/commonworld-itch.zip`, a self-contained build with `index.html` at the root that works inside an iframe.
+
+The simulator began as a Python program. The last Python version is kept in this repository's history under the tag `python-final`.
+
+For how the dashboard and the code are laid out, see [browser/README.md](browser/README.md).
+
+## Reference
+
+<details>
+<summary><b>Console commands</b> (press <code>~</code> in the game)</summary>
+
+### Commands
 
 | Command | View |
 | --- | --- |
@@ -68,7 +84,7 @@ residents. `settlements country=Arden` filters by country name. Directories show
 If a name is ambiguous, the command shows full names you can copy, including
 Roman numerals and country suffixes. Use names that exist in your current world.
 
-## Editing the world
+### Editing the world
 
 Type `help edit` in the simulator for the complete reference. These examples use
 illustrative names; substitute the names shown in your current simulation:
@@ -143,7 +159,7 @@ Demographic historical counts use current/last citizenship because the simulatio
 does not maintain every past residence. Disease trend rows show recorded annual
 processing; current cases and health-event totals reflect edits immediately.
 
-### Optional advanced ID lookup
+#### Optional advanced ID lookup
 
 If you prefer internal IDs, `ids person Mara` searches people and shows their IDs
 beside their full names. Other examples are `ids settlement "River Town"`,
@@ -156,7 +172,12 @@ or `set person #12 wealth 500`. Do not type the display brackets. Numeric IDs
 accept either plain numbers or a `#` prefix. `help ids` explains this optional
 shortcut; you never need IDs for ordinary name-based commands.
 
-## Expanded systems
+
+</details>
+
+<details>
+<summary><b>How the simulation works</b></summary>
+
 
 - Personal wealth changes through production, consumption, returns on capital,
   taxation, redistribution and inheritance. Offices include treasurer, chief
@@ -194,17 +215,8 @@ shortcut; you never need IDs for ordinary name-based commands.
 - Generated first names and surnames contain at least two letters. Duplicate
   names still use Roman numerals and end with `of [country]`.
 
-## Files, backups and verification
 
-The simulator is the ES modules in `browser/dist/sim/`: `civsim.js` (people,
-countries, the yearly step), `society.js`, `epidemiology.js`, `warfare.js`,
-`civic.js`, `discoveries.js`, `technology.js`, `economy.js`, `governments.js`,
-`geography.js`, `development.js`, `systems.js`, `disasters.js`, `inspection.js`
-and `edit_commands.js`. `runtime.js` holds the few helpers that reproduce exact
-number formatting, sorting and random-number behaviour.
-
-The simulator began as a Python program. The last Python version is kept in
-this repository's history under the tag `python-final`.
+</details>
 
 ## Tests
 
@@ -214,15 +226,8 @@ From the `browser` folder (Node.js, or `tools\node.exe`):
 npm test
 ```
 
-That runs the 226 unit tests in `tests/unit/` (inspection, editing, undo,
-economy, epidemics, war, technology, world generation and more), then four
-regression checks against frozen reference data recorded from the Python
-original: `parity.mjs` (94 scenarios, full state and random numbers), `parity_long.mjs`
-(120 simulated years), `invariants.mjs`, and `diff_commands.mjs` (420 console
-command outputs). The reference files in `browser/tests/*.json` are data; they
-cannot be regenerated without the Python version.
+That runs the 226 unit tests in `tests/unit/` (inspection, editing, undo, economy, epidemics, war, technology, world generation and more), then four regression checks against frozen reference data recorded from the Python original: `parity.mjs` (94 scenarios, full state and random numbers), `parity_long.mjs` (120 simulated years), `invariants.mjs`, and `diff_commands.mjs` (420 console command outputs). The reference files in `browser/tests/*.json` are data; they cannot be regenerated without the Python version. A Chrome end-to-end check, `browser/tests/browser_qa.py`, drives the real page.
 
-## Running it from a fresh clone
+## Code
 
-- Install [Node.js](https://nodejs.org) and run `node browser/serve.mjs`, then open http://127.0.0.1:8765 (on Windows, `Start Civilization.cmd` does both).
-- `cd browser && npm test` runs the whole test suite.
+The simulator is the ES modules in `browser/dist/sim/`: `civsim.js` (people, countries, the yearly step), `society.js`, `epidemiology.js`, `warfare.js`, `civic.js`, `discoveries.js`, `technology.js`, `economy.js`, `governments.js`, `geography.js`, `development.js`, `systems.js`, `disasters.js`, `inspection.js` and `edit_commands.js`. `runtime.js` holds the few helpers that reproduce exact number formatting, sorting and random-number behaviour. The person, press and business layers (`life*.js`, `world*.js`) sit beside it, and the pages are in `browser/dist/app.js` and `browser/dist/ui/`.

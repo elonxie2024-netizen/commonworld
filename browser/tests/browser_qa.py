@@ -11,12 +11,13 @@ with sync_playwright() as p:
     page.goto('http://127.0.0.1:8765')
     page.locator('.kpi').first.wait_for(timeout=60000)
     idle = lambda: page.wait_for_function("!document.body.classList.contains('busy')", timeout=240000)
+    assert page.locator('.welcome').is_visible() and page.locator('.welcome [data-welcome]').count() == 3 and page.locator('dialog[open]').count() == 0, 'first visit shows an inline start strip, not a pop-up'
     assert page.locator('#error').is_hidden()
     page.click('#new-world'); page.fill('#new-form [name=seed]', '42'); page.click('#new-form button[type=submit]')
     page.wait_for_function("document.querySelector('#seed-input').value==='42'", timeout=120000); idle()
-    page.fill('#seed-input', '7'); page.once('dialog', lambda d: d.accept()); page.click('#seed-form button')  # the sidebar box starts a world from any seed
+    page.fill('#seed-input', '7'); page.click('#seed-form button'); page.locator('.ask [data-a="yes"]').click() if page.locator('.ask').count() else None  # the sidebar box starts a world from any seed
     page.wait_for_function("document.querySelector('#seed-input').value==='7' && document.querySelector('#year-num').textContent==='0'", timeout=120000); idle()
-    page.fill('#seed-input', '42'); page.once('dialog', lambda d: d.accept()); page.click('#seed-form button')
+    page.fill('#seed-input', '42'); page.click('#seed-form button'); page.locator('.ask [data-a="yes"]').click() if page.locator('.ask').count() else None
     page.wait_for_function("document.querySelector('#seed-input').value==='42'", timeout=120000); idle()
     assert page.locator('.news .lead-story').is_visible(), 'breaking news panel'
     assert page.locator('#dock').is_hidden(), 'the console stays hidden until ~ is pressed'
