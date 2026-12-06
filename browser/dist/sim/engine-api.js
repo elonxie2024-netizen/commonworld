@@ -77,12 +77,12 @@ function describeCell(geo, x, y) {
 }
 
 export class Engine {
-  create({population = 2000, seed = 42} = {}) {
+  create({population = 2000, seed = 42, shapeWorld = false} = {}) {
     eventCache.clear();
     if (!Number.isSafeInteger(population) || population < 1 || population > 20000) throw Error('Choose a population between 1 and 20,000.');
     if (!Number.isSafeInteger(seed)) throw Error('Use a whole-number seed.');
     this.sim = new Simulation(population, seed);
-    this.life = new Life();
+    this.life = new Life(); this.life.flow = !!shapeWorld;
     return this.snapshot();
   }
 

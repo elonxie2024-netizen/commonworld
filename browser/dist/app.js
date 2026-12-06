@@ -1004,12 +1004,12 @@ $('#seed-form').onsubmit = e => {
   if (!Number.isSafeInteger(seed) || seed < 1) { toast('Enter a whole number of 1 or more.'); return; }
   if (snap && snap.year > 0 && !confirm(`Start a new world from seed ${seed}? This replaces the current one; save first to keep it.`)) return;
   playing = false; stopFlag = true;
-  work(async () => { setSnap(await sim.create({ population: Number($('#new-form [name=population]').value) || 2000, seed })); section = 'overview'; render(true); toast(`New world from seed ${seed}.`); });
+  work(async () => { setSnap(await sim.create({ population: Number($('#new-form [name=population]').value) || 2000, seed, shapeWorld: true })); section = 'overview'; render(true); toast(`New world from seed ${seed}.`); });
 };
 $('#random-seed').onclick = () => { $('#new-form [name=seed]').value = randomSeed(); };
 $('#new-form').onsubmit = e => {
   e.preventDefault(); const data = new FormData(e.target);
-  work(async () => { setSnap(await sim.create({ population: Number(data.get('population')), seed: Number(data.get('seed')) })); $('#new-dialog').close(); section = 'overview'; render(true); toast('New simulation created.'); });
+  work(async () => { setSnap(await sim.create({ population: Number(data.get('population')), seed: Number(data.get('seed')), shapeWorld: true })); $('#new-dialog').close(); section = 'overview'; render(true); toast('New simulation created.'); });
 };
 $('#save').onclick = () => {
   playing = false; stopFlag = true;
@@ -1021,8 +1021,8 @@ $('#load-file').onchange = e => { const file = e.target.files[0]; if (file) work
 // ---------- start ----------
 setBusy(true); updatePlay();
 try {
-  sim = new BrowserSimulation();
-  setSnap(await sim.create({ population: 2000, seed: randomSeed() }));
+  sim = new BrowserSimulation(); window.__sim = sim;
+  setSnap(await sim.create({ population: 2000, seed: randomSeed(), shapeWorld: true }));
   render(true);
 } catch (e) {
   showError(e);

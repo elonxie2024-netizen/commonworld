@@ -101,6 +101,7 @@ with sync_playwright() as p:
     page.click('[data-tab="overview"]') if page.locator('[data-tab="overview"]').first.is_visible() else None
     page.click('#new-world'); page.fill('#new-form [name=seed]', '42'); page.click('#new-form button[type=submit]')  # back to the year-0 world the later checks expect
     page.wait_for_function("document.querySelector('#year-num').textContent==='0'", timeout=120000); idle()
+    page.evaluate("window.__sim.command('life flow off')")  # the app default is on; the later checks expect the fixed seed-42 world
 
     def command(text):
         if page.locator('#dock').is_hidden():

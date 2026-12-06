@@ -275,3 +275,10 @@ test('playing a person never changes a world with the switch off', () => {
   assert.equal(JSON.stringify(a.sim.rng.getstate()), JSON.stringify(b.sim.rng.getstate()));
   assert.equal(a.sim.people.size, b.sim.people.size);
 });
+
+test('a game started from the app lets people shape the world; the plain engine default stays off', () => {
+  const a = new Engine(); a.create({population: 300, seed: 3});
+  assert.equal(a.life.flow, false);
+  const b = new Engine(); b.create({population: 300, seed: 3, shapeWorld: true});
+  assert.equal(b.life.flow, true);
+});
