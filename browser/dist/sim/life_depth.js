@@ -41,7 +41,7 @@ const SELL = 0.6;
 // ---------------------------------------------------------------- ambitions
 /** Each ambition: how far along you are (0-1), and the trait it earns. */
 export const AMBITIONS = {
-  fortune:   {label: 'Build a fortune', trait: 'tycoon', text: 'Be worth 300 crowns.', progress: c => c.v.wealth / 300},
+  fortune:   {label: 'Build a fortune', trait: 'tycoon', text: 'Be worth 300 coins.', progress: c => c.v.wealth / 300},
   renown:    {label: 'Win renown', trait: 'celebrated', text: 'Reach fame 70.', progress: c => c.v.fame / 70},
   master:    {label: 'Master your craft', trait: 'master', text: 'Reach skill 85.', progress: c => c.st.skill / 85},
   sage:      {label: 'Become a sage', trait: 'sage', text: 'Reach knowledge 85.', progress: c => c.st.knowledge / 85},

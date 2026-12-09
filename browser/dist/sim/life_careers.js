@@ -10,6 +10,7 @@ import {PAY} from './civic.js';
 import {info} from './governments.js';
 import {dice} from './life_seasons.js';
 import {mods} from './life_traits.js';
+import {tradeOf} from './life_trades.js';
 
 import {money} from './units.js';
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -47,7 +48,7 @@ export function health(sim, p) {
 export function context(sim, life, p, season) {
   const pl = life.player, v = life.view(sim, p), c = sim.countries.get(v.country), h = health(sim, p);
   let war = false; for (const [pair] of sim.wars) if ([...pair].includes(v.country)) war = true;
-  return {sim, life, p, v, c, season, u: dice(sim, season, p.id), st: pl.stats, flow: life.flow, war, ill: h.ill || h.hurt, pay: PAY.get(v.job) ?? 10, how: c ? info(c.government).get('succession') : '', plague: !!c?.sickness};
+  return {sim, life, p, v, c, season, u: dice(sim, season, p.id), st: pl.stats, flow: life.flow, war, ill: h.ill || h.hurt, pay: tradeOf(pl, v.job)?.pay ?? PAY.get(v.job) ?? 10, how: c ? info(c.government).get('succession') : '', plague: !!c?.sickness};
 }
 const income = (x, k = 1) => (x.pay / 4 * (0.6 + x.st.skill / 80) * (x.ill ? 0.4 : 1) + Math.min(20, 0.01 * x.v.wealth)) * k;
 const stake = (x, share) => Math.min(x.v.wealth, Math.min(400, 2 + share * x.v.wealth));
@@ -67,7 +68,9 @@ export function focusSpecs(x) {
   }
   // ---- your trade
   const T = 'Your trade';
-  switch (job) {
+  const trade = tradeOf(x.life.player, job);
+  if (trade) trade.focuses(add, T, x);
+  else switch (job) {
     case 'farmer':
       add(T, 'harvest', 'Work the land hard', `Steady yields; better in a prosperous land.${slow}`, x => { const dw = income(x, 1.3); return {dw, d: {skill: gain(x.st.skill, 1.5)}, text: `You worked the land hard and brought in ${money(dw)}.`}; });
       add(T, 'market', 'Sell at market', 'Higher prices if you are known, but they swing.', x => { const dw = income(x, 0.8 + 1.4 * x.u(40)) * (1 + x.st.connections / 150); return {dw, d: {connections: 1}, text: `You took your produce to market and made ${money(dw)}.`}; });

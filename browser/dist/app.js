@@ -1,5 +1,5 @@
 import { BrowserSimulation } from './bridge.js';
-import { $, $$, esc, num, crowns, count, quote, initials, icon, PALETTE, JOBS, JOB_COLORS, CATEGORY_COLORS, CONDITION_COLORS } from './util.js';
+import { $, $$, esc, num, coins, count, quote, initials, icon, PALETTE, JOBS, JOB_COLORS, CATEGORY_COLORS, CONDITION_COLORS } from './util.js';
 import { WorldMap, MODES, TERRAIN, RESOURCES, FEATURES, BUILD_STYLE, HAZARD_STYLE, WONDERS } from './worldmap.js';
 import { headlines } from './news.js';
 import { Console } from './ui/console.js';
@@ -476,7 +476,7 @@ const DIALOGS = {
     const n = quote(p.name), alive = p.alive !== false, parents = (p.parents || []).map(id => idx.people.get(String(id))).filter(Boolean), kids = idx.kids.get(String(p.id)) || [];
     const country = idx.countries.get(String(p.country)), place = idx.settlements.get(String(p.settlement));
     return `${dlgHead(cc(p.country), `<span class="avatar xl" style="--c:${cc(p.country)}">${esc(initials(p.name))}</span>`, 'PERSON', p.name, `${tag(p.role || p.job || 'resident', cc(p.country))}${alive ? tag('Living', '#10b981') : tag(`Died year ${p.died ?? '?'}${p.causeOfDeath ? ' · ' + p.causeOfDeath : ''}`, '#64748b')}${p.infection ? tag('Infected: ' + p.infection, '#ef4444') : ''}`)}
-    <div class="dlg-body"><div class="statgrid">${stat('Age', count(p.age, 'year'))}${stat('Born', 'year ' + p.born)}${stat('Occupation', esc(p.job || 'resident'))}${stat('Wealth', crowns(p.wealth, 1))}${stat('Fame', num(p.fame, 1) + ' fame')}${stat('Lineage', esc(p.lineageName))}</div>
+    <div class="dlg-body"><div class="statgrid">${stat('Age', count(p.age, 'year'))}${stat('Born', 'year ' + p.born)}${stat('Occupation', esc(p.job || 'resident'))}${stat('Wealth', coins(p.wealth, 1))}${stat('Fame', num(p.fame, 1) + ' fame')}${stat('Lineage', esc(p.lineageName))}</div>
     <div class="linkrow"><span>Country</span>${country ? chipLink('country', country) : '—'}<span>Home</span>${place ? chipLink('settlement', place) : '—'}</div>
     ${parents.length || kids.length ? `<h3 class="sub">Family</h3><div class="linkrow">${parents.length ? '<span>Parents</span>' : ''}${parents.map(x => chipLink('person', x)).join('')}${kids.length ? '<span>Children</span>' : ''}${kids.slice(0, 12).map(x => chipLink('person', x)).join('')}${kids.length > 12 ? `<small class="muted">+${kids.length - 12} more</small>` : ''}</div>` : ''}
     ${alive ? `<div class="actions"><button class="primary" data-play-as="${p.id}">${icon('user')} Play as this person</button></div>` : ''}
@@ -500,7 +500,7 @@ const DIALOGS = {
     const places = snap.settlements.filter(s => s.country === c.id && !s.abandoned && s.population > 0);
     const top = idx.living.filter(p => p.country === c.id).sort((a, b) => (b.fame || 0) - (a.fame || 0)).slice(0, 6);
     return `${dlgHead(col, `<span class="flag-dot xl" style="--c:${col}">${esc(initials(c.name).charAt(0))}</span>`, 'COUNTRY', c.name, `${tag(govLabel(c.government), col)}${tag(c.economicSystem, '#64748b')}${tag(c.eraName || '', '#b45309')}${c.conditions.map(x => tag(x, CONDITION_COLORS[x])).join('')}${enemies.map(x => tag('⚔ ' + x, '#dc2626')).join('')}`)}
-    <div class="dlg-body"><p class="muted gov-note"><b>${esc(govLabel(c.government))}.</b> ${esc(govBlurb(c.government))}</p><div class="statgrid">${stat('Residents', count(c.population, 'person', 'people'))}${stat('Treasury', crowns(c.treasury))}${stat('Research', num(c.research) + ' points')}${stat('Settlements', count(places.length, 'settlement'))}${stat('Discoveries', count(c.technologies.length + c.innovations.length, 'discovery', 'discoveries'))}${stat('Ruler', esc(c.rulerName || 'none'))}${stat('Land fertility', Math.round(c.terrain.fertility * 100) + '%')}${stat('Terrain defense', '×' + c.terrain.defense.toFixed(2))}</div>
+    <div class="dlg-body"><p class="muted gov-note"><b>${esc(govLabel(c.government))}.</b> ${esc(govBlurb(c.government))}</p><div class="statgrid">${stat('Residents', count(c.population, 'person', 'people'))}${stat('Treasury', coins(c.treasury))}${stat('Research', num(c.research) + ' points')}${stat('Settlements', count(places.length, 'settlement'))}${stat('Discoveries', count(c.technologies.length + c.innovations.length, 'discovery', 'discoveries'))}${stat('Ruler', esc(c.rulerName || 'none'))}${stat('Land fertility', Math.round(c.terrain.fertility * 100) + '%')}${stat('Terrain defense', '×' + c.terrain.defense.toFixed(2))}</div>
     <div class="linkrow"><span>Land borders</span>${c.borders.map(id => idx.countries.get(String(id))).filter(Boolean).map(x => chipLink('country', x)).join('') || '<small class="muted">None. This country is isolated and cannot be invaded by land.</small>'}${c.seaNeighbors.length ? '<span>Across the sea</span>' + c.seaNeighbors.map(id => idx.countries.get(String(id))).filter(Boolean).map(x => chipLink('country', x)).join('') : ''}</div>
     <div class="linkrow"><span>Settlements</span>${places.map(s => chipLink('settlement', s)).join('') || '—'}</div>
     ${top.length ? `<div class="linkrow"><span>Notable people</span>${top.map(p => chipLink('person', p)).join('')}</div>` : ''}
@@ -603,7 +603,7 @@ let storyCache = new Map();
 function storyHtml(s) {
   if (!s) return '<p class="muted">No record.</p>';
   const st = s.standing, n = s.now;
-  const now = n ? `<p class="life-now">Now ${esc(n.job)}${n.role ? `, ${esc(n.role)}` : ''} in ${esc(n.settlement)}, ${esc(n.country)} · ${crowns(n.wealth)} · ${Math.round(n.fame)} fame${n.overlay ? ' <em>(in their own story: the world has not caught up)</em>' : ''}</p>` : '';
+  const now = n ? `<p class="life-now">Now ${esc(n.job)}${n.role ? `, ${esc(n.role)}` : ''} in ${esc(n.settlement)}, ${esc(n.country)} · ${coins(n.wealth)} · ${Math.round(n.fame)} fame${n.overlay ? ' <em>(in their own story: the world has not caught up)</em>' : ''}</p>` : '';
   return `<p class="life-summary">${tag(`${st.rank} · ${st.score}`, '#8b5cf6')} ${esc(s.summary)}</p>${now}<ol class="life-lines">${s.lines.map(l => `<li><b>Year ${l.year}</b><span>${esc(l.text)}</span></li>`).join('')}</ol>`;
 }
 async function fillStory() {
@@ -720,7 +720,7 @@ const map = new WorldMap(mapHost, {
     const it = hit.item, rect = mapHost.getBoundingClientRect();
     tip.innerHTML = hit.type === 'ping' ? `<b>${esc(it.headline)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ''}<span>Year ${it.year} · click to open</span>`
       : hit.type === 'person'
-      ? `<b>${esc(it.name)}</b><span>${esc(it.role || it.job || 'resident')} · ${it.age} years old</span><span>${esc(it.settlementName)} · ${crowns(it.wealth)}${it.infection ? ' · ' + esc(it.infection) : ''}</span>`
+      ? `<b>${esc(it.name)}</b><span>${esc(it.role || it.job || 'resident')} · ${it.age} years old</span><span>${esc(it.settlementName)} · ${coins(it.wealth)}${it.infection ? ' · ' + esc(it.infection) : ''}</span>`
       : hit.type === 'expedition' ? `<b>${esc(it.countryName)} settlers</b><span>${it.people} people from ${esc(it.originName)}</span><span>${it.kind === 'found' ? 'Heading to found a new town' : 'Heading to ' + esc(it.targetName || 'a new home')} · about ${etaYears(it)} yr</span>`
       : hit.type === 'army' ? `<b>${esc(it.countryName)} army</b><span>${num(it.men)} ${esc(it.unit || 'soldiers')} from ${esc(it.originName)}</span><span>${it.state === 'besieging' ? 'Besieging' : 'Marching on'} ${esc(it.objectiveName)} (${esc(it.enemyName)})</span>`
       : hit.type === 'caravan' ? `<b>${it.size >= 40 ? 'Large merchant band' : 'Merchant band'}</b><span>${it.size} ${esc(it.countryName)} merchants with ${esc(it.cargo)}</span><span>${esc(it.originName)} → ${esc(it.destName)}${it.mode === 'sea' ? ' by ship' : ''}</span>${it.carries ? `<span>Carrying ${esc(it.carries)}</span>` : ''}`
@@ -975,7 +975,7 @@ document.addEventListener('click', e => {
   if ((el = t.closest('[data-sector]'))) { setSector(el.dataset.sector); render(true); return; }
   if ((el = t.closest('[data-firm-edit]'))) { const [fid, what] = el.dataset.firmEdit.split(':'); firmEditUI(fid, what); return; }
   if ((el = t.closest('[data-firm]'))) { setFirm(Number(el.dataset.firm)); render(true); return; }
-  if ((el = t.closest('[data-biz]'))) { bizUI(el.dataset.biz, el.dataset.bizId ?? null, el.dataset.bizArg ?? null); return; }
+  if ((el = t.closest('[data-biz]'))) { const go = () => bizUI(el.dataset.biz, el.dataset.bizId ?? null, el.dataset.bizArg ?? null); if (el.dataset.bizAsk) ask(el.dataset.bizAsk).then(ok => ok && go()); else go(); return; }
   if ((el = t.closest('[data-depth]'))) { depthUI(el.dataset.depth, el.dataset.depthId ?? null); return; }
   if ((el = t.closest('[data-pm-tab]'))) { setTab(el.dataset.pmTab); render(true); return; }
   if ((el = t.closest('[data-focus]'))) { setFocusUI(el.dataset.focus); return; }

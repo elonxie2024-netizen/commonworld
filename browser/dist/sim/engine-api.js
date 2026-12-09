@@ -264,7 +264,7 @@ export class Engine {
     if (auto) { if (pl.queue) { ({act, arg} = pl.queue); pl.queue = null; } else act = pl.focus || 'work'; }
     runSeason(sim, life, season, pl.id);
     let text;
-    if (auto && !['move', 'retrain', 'office'].includes(act)) text = runFocus(context(sim, life, p, season), act);
+    if (auto && !['move', 'retrain', 'office', 'tradeup'].includes(act)) text = runFocus(context(sim, life, p, season), act);
     else { try { text = perform(sim, life, p, season, act, arg); } catch (e) { if (!auto) throw e; text = runFocus(context(sim, life, p, season), pl.focus || 'work'); } } // a queued move that is no longer possible gives way to your focus
     pl.log.unshift({year: sim.year, season, text});
     for (const line of depthSeason(sim, life, p, season)) pl.log.unshift({year: sim.year, season, text: line}); // property, projects, ambition, people

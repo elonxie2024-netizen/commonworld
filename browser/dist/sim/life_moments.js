@@ -47,7 +47,7 @@ export const BUILD = {
     const loss = Math.round(Math.min(40, 4 + x.v.wealth * 0.18));
     return {
       title: 'Thieves in the night', text: `Someone broke in while you slept and took ${money(loss)}. The door is still swinging.`,
-      options: [opt('pursue', 'Hunt them down', 'You may get it back, and a name for toughness.'), opt('accept', 'Accept the loss', 'Money is only money.'), opt('guard', 'Hire a watchman (6 crowns)', 'Never again.', x.v.wealth >= 6, 'You cannot afford it.')],
+      options: [opt('pursue', 'Hunt them down', 'You may get it back, and a name for toughness.'), opt('accept', 'Accept the loss', 'Money is only money.'), opt('guard', 'Hire a watchman (6 coins)', 'Never again.', x.v.wealth >= 6, 'You cannot afford it.')],
       data: {loss}
     };
   },

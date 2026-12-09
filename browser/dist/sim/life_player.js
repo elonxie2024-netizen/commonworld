@@ -10,11 +10,12 @@ import {newStats, honorWord, health, context, focusSpecs, runFocus, defaultFocus
 import {initDepth, depthView} from './life_depth.js';
 
 import {money} from './units.js';
+import {TRADES, tradeOf, titleOf, missing, startingTrade} from './life_trades.js';
 
 /** The player's record, or null. { id, season (0-3 played this year; 4 = year over), log, since, choice, last, eventKey, gen, line, mark, stats, focus, queue } */
 export function newPlayer(sim, id, from = null) {
-  const p = sim.people.get(id);
-  return {id, season: 4, log: [], since: sim.year, choice: null, last: {}, eventKey: null, gen: 1, line: [], mark: null, stats: newStats(p ?? sim.archive.get(id) ?? {age: 20}, from), focus: p ? defaultFocus(p) : 'work', queue: null, ...initDepth(sim, id)};
+  const p = sim.people.get(id), stats = newStats(p ?? sim.archive.get(id) ?? {age: 20}, from);
+  return {id, season: 4, log: [], since: sim.year, choice: null, last: {}, eventKey: null, gen: 1, line: [], mark: null, stats, focus: p ? defaultFocus(p) : 'work', queue: null, trade: p ? startingTrade(id, p.job, {wealth: p.wealth ?? 0, skill: stats.skill, knowledge: stats.knowledge}) : null, ...initDepth(sim, id)};
 }
 
 /** Towns a person could travel to, nearest first. */
@@ -37,6 +38,13 @@ export function oneOffs(sim, life, p) {
   if (p.age < 18) return out;
   const near = towns(sim, life, p);
   out.push({id: 'move', label: 'Travel to another town', hint: 'Settle somewhere new, even across a border.', enabled: near.length > 0, options: near.map(t => ({value: String(t.id), label: `${t.name} · ${t.countryName} · ${t.distance} tiles · ${t.population} people`}))});
+  {
+    const pl = life.player, have = {wealth: v.wealth, skill: st.skill, knowledge: st.knowledge}, cur = tradeOf(pl, v.job);
+    const all = Object.entries(TRADES).filter(([id, t]) => t.base === v.job && id !== cur?.id), open = all.filter(([, t]) => !missing(t, have)), shut = all.filter(([, t]) => missing(t, have));
+    if (all.length || cur) out.push({id: 'tradeup', label: 'Take up a specific line of work', enabled: open.length > 0 || !!cur,
+      hint: `Today you are a ${titleOf(pl, v.job)}. A change costs you a little skill.${shut.length ? ` Not yet open: ${shut.map(([, t]) => `${t.label} (${missing(t, have)})`).join('; ')}.` : ''}`, why: shut.length ? `Not yet open: ${shut.map(([, t]) => `${t.label} (${missing(t, have)})`).join('; ')}.` : '',
+      options: [...open.map(([id, t]) => ({value: id, label: `${t.label}: ${t.blurb}`})), ...(cur ? [{value: 'plain', label: `Go back to plain ${v.job}`}] : [])]});
+  }
   if (LADDER[v.job]) out.push({id: 'retrain', label: 'Learn a new trade', hint: `Today you are a ${v.job}. Your skill starts over at half.`, enabled: true, options: LADDER[v.job].map(j => ({value: j, label: j}))});
   if (!v.role) {
     for (const [title] of OFFICES.filter(([, j]) => j === v.job)) {
@@ -60,6 +68,14 @@ export function perform(sim, life, p, season, act, arg) {
       life.apply(sim, p, {place: s.id});
       if (s.country !== v.country) life.add(p.id, sim.year, 'allegiance', s.country, s.id);
       return s.country !== v.country ? `You left for ${s.name} and became a citizen of ${sim.countries.get(s.country)?.name}.` : `You moved to ${s.name}.`;
+    }
+    case 'tradeup': {
+      const pl = life.player, have = {wealth: v.wealth, skill: st.skill, knowledge: st.knowledge};
+      need(adult);
+      if (arg === 'plain') { need(!!tradeOf(pl, v.job)); pl.trade = null; st.skill = Math.round(st.skill * 8) / 10; return `You gave up work as a ${titleOf(pl, v.job)} and went back to being a plain ${v.job}.`; }
+      const t = TRADES[arg]; need(t && t.base === v.job && !missing(t, have));
+      pl.trade = arg; st.skill = Math.round(st.skill * 9) / 10;
+      return `You took up work as a ${t.label.toLowerCase()}.`;
     }
     case 'retrain': {
       need(adult && LADDER[v.job]?.includes(arg));
@@ -116,7 +132,7 @@ export function playerView(sim, life) {
     {id: 'honor', label: 'Honor', value: Math.round(st.honor), min: -100, max: 100, note: honorWord(st.honor)}
   ];
   return {
-    ...base, age: p.age, born: arch.born, lineage: sim.lineage_name(p.lineage), job: v.job, role: v.role, wealth: v.wealth, fame: v.fame,
+    ...base, age: p.age, born: arch.born, lineage: sim.lineage_name(p.lineage), job: v.job, title: titleOf(pl, v.job), role: v.role, wealth: v.wealth, fame: v.fame,
     standing: story.standing, summary: story.summary, lines: story.lines.slice(-12), overlay: !life.flow && life.track.has(pl.id),
     country: {id: v.country, name: c?.name ?? ''}, home: {id: v.settlement, name: here?.name ?? '', gx: here?.gx ?? null, gy: here?.gy ?? null, kind: here?.kind ?? ''},
     health: {infection: p.infection ?? null, woundedUntil: (p.wounded_until ?? 0) > sim.year ? p.wounded_until : 0, value: hl.value},

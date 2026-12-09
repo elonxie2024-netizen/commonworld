@@ -986,3 +986,4 @@ dialog.ask{width:min(420px,calc(100vw - 24px));padding:26px}.ask-body p{margin:0
 .welcome{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp3,14px) var(--sp4,20px);padding:var(--sp3,14px) var(--sp4,20px);margin-bottom:var(--sp4,20px);border:1px solid var(--line,#e4e6f4);border-left:4px solid #5b5bf0;border-radius:14px;background:var(--card,#fff)}
 .welcome-text{flex:1 1 320px;min-width:0}.welcome-text h2{margin:0 0 4px;font-size:17px}.welcome-text p{margin:0;color:var(--muted,#667);font-size:14px;line-height:1.45}
 .welcome-go{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.link.danger{color:#be123c}

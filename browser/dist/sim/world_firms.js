@@ -15,23 +15,23 @@ import {money, plural} from './units.js';
 
 /** gate: any one of these technologies in some country opens the sector. roi: typical yearly return on capital. */
 export const SECTORS = {
-  mill:     {label: 'Mill', nouns: ['Mill', 'Millers', 'Grain Works'], cost: 40, roi: 0.11, gate: [], risk: 0.06},
-  weaver:   {label: 'Weavers', nouns: ['Weavers', 'Looms', 'Cloth Hall'], cost: 55, roi: 0.12, gate: ['weaving'], risk: 0.07},
-  brewery:  {label: 'Brewery', nouns: ['Brewery', 'Ale House', 'Maltings'], cost: 50, roi: 0.12, gate: ['pottery', 'kiln firing'], risk: 0.08},
-  forge:    {label: 'Forge', nouns: ['Forge', 'Ironworks', 'Smithy'], cost: 70, roi: 0.12, gate: ['bronze tools', 'ironworking', 'smelting'], risk: 0.08},
-  quarry:   {label: 'Quarry', nouns: ['Quarry', 'Stoneworks', 'Masons'], cost: 80, roi: 0.11, gate: ['masonry'], risk: 0.07},
-  trader:   {label: 'Trading house', nouns: ['Trading Company', 'Traders', 'Merchant House'], cost: 90, roi: 0.14, gate: ['currency', 'barter', 'caravan routes'], risk: 0.13},
-  shipyard: {label: 'Shipyard', nouns: ['Shipyard', 'Shipwrights', 'Dockworks'], cost: 130, roi: 0.13, gate: ['shipbuilding', 'sailing'], risk: 0.12},
-  press:    {label: 'Press', nouns: ['Press', 'Printers', 'Type House'], cost: 150, roi: 0.15, gate: ['printing'], risk: 0.1},
-  bank:     {label: 'Bank', nouns: ['Bank', 'Counting House', 'Savings Society'], cost: 200, roi: 0.13, gate: ['banking'], risk: 0.14},
-  foundry:  {label: 'Foundry', nouns: ['Foundry', 'Steelworks', 'Engine Works'], cost: 260, roi: 0.14, gate: ['steelmaking', 'steam power', 'factory system'], risk: 0.1},
-  railway:  {label: 'Railway', nouns: ['Railway Company', 'Rail & Carriage', 'Line'], cost: 420, roi: 0.16, gate: ['railways'], risk: 0.15}
+  mill:     {label: 'Flour mill', nouns: ['Mill', 'Flour Mill', 'Grain Mill'], cost: 40, roi: 0.11, gate: [], risk: 0.06},
+  weaver:   {label: 'Textile mill', nouns: ['Weavers', 'Textile Works', 'Cloth Works'], cost: 55, roi: 0.12, gate: ['weaving'], risk: 0.07},
+  brewery:  {label: 'Brewery', nouns: ['Brewery', 'Brewing Company', 'Ale Works'], cost: 50, roi: 0.12, gate: ['pottery', 'kiln firing'], risk: 0.08},
+  forge:    {label: 'Ironworks', nouns: ['Forge', 'Ironworks', 'Metalworks'], cost: 70, roi: 0.12, gate: ['bronze tools', 'ironworking', 'smelting'], risk: 0.08},
+  quarry:   {label: 'Quarry', nouns: ['Quarry', 'Stone Company', 'Masonry Works'], cost: 80, roi: 0.11, gate: ['masonry'], risk: 0.07},
+  trader:   {label: 'Trading company', nouns: ['Trading Company', 'Traders', 'Trading House'], cost: 90, roi: 0.14, gate: ['currency', 'barter', 'caravan routes'], risk: 0.13},
+  shipyard: {label: 'Shipyard', nouns: ['Shipyard', 'Shipbuilders', 'Ship Works'], cost: 130, roi: 0.13, gate: ['shipbuilding', 'sailing'], risk: 0.12},
+  press:    {label: 'Printing house', nouns: ['Press', 'Printers', 'Printing Works'], cost: 150, roi: 0.15, gate: ['printing'], risk: 0.1},
+  bank:     {label: 'Bank', nouns: ['Bank', 'Banking House', 'Savings Bank'], cost: 200, roi: 0.13, gate: ['banking'], risk: 0.14},
+  foundry:  {label: 'Steel foundry', nouns: ['Foundry', 'Steelworks', 'Engineering Works'], cost: 260, roi: 0.14, gate: ['steelmaking', 'steam power', 'factory system'], risk: 0.1},
+  railway:  {label: 'Railway', nouns: ['Railway Company', 'Railway', 'Rail Company'], cost: 420, roi: 0.16, gate: ['railways'], risk: 0.15}
 };
 export const STRATEGIES = {
-  steady: {label: 'Steady', text: 'Keep things as they are.', roi: 0, growth: 1, rep: 0},
-  expand: {label: 'Expand', text: 'Spend on growth: more return when times are good, deeper losses in bad years.', roi: 0.03, growth: 1.4, rep: 0, bad: -0.05},
+  steady: {label: 'Hold steady', text: 'Run it as it is now.', roi: 0, growth: 1, rep: 0},
+  expand: {label: 'Grow the firm', text: 'Spend on growth: bigger profits in good years, deeper losses in bad years.', roi: 0.03, growth: 1.4, rep: 0, bad: -0.05},
   thrift: {label: 'Cut costs', text: 'Lean and safe: a smaller return, but bad years hurt less.', roi: -0.02, growth: 0.8, rep: -1, bad: 0.06},
-  craft:  {label: 'Craft & quality', text: 'Build a name: slower profit, a stronger reputation.', roi: -0.015, growth: 1, rep: 3}
+  craft:  {label: 'Focus on quality', text: 'Build a good name: slower profit, but a stronger reputation.', roi: -0.015, growth: 1, rep: 3}
 };
 export const RANKS = [['Clerk', 6], ['Foreman', 14], ['Manager', 30], ['Partner', 60]];
 const MAX_OWNED = 3, MAX_STAKE = 49, HIST = 14;

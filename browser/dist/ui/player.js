@@ -5,7 +5,7 @@ const SEASON_ICONS = ['🌱', '☀️', '🍂', '❄️'];
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 import {goalsTab, perksPanel, wealthTab, peopleTab} from './depth.js';
 import {bizTab, newsTab, feed} from './world.js';
-import {crowns, count, signed, ordinal} from '../util.js';
+import {coins, count, signed, ordinal} from '../util.js';
 
 export const TABS = [['overview', 'Overview'], ['routine', 'Routine'], ['character', 'Character'], ['goals', 'Goals'], ['wealth', 'Wealth'], ['business', 'Business'], ['people', 'People'], ['place', 'Place'], ['news', 'News'], ['journal', 'Journal']];
 let main = 'overview'; // which page of the person's life is open
@@ -15,7 +15,7 @@ export const setTab = t => { tab = t; };
 
 /** How each of a person's numbers reads: always a number with its unit. */
 export const STAT_TEXT = {
-  health: n => `${n}%`, wealth: n => crowns(n), fame: n => `${n} fame`, skill: n => `${n} skill`, knowledge: n => `${n} knowledge`,
+  health: n => `${n}%`, wealth: n => coins(n), fame: n => `${n} fame`, skill: n => `${n} skill`, knowledge: n => `${n} knowledge`,
   connections: n => `${n} ${n === 1 ? 'contact' : 'contacts'}`, honor: n => `${signed(n)} honor`
 };
 const STAT_NOTE = {health: 'How well your body is holding up', wealth: 'Money in hand', fame: 'How widely you are known', skill: 'How good you are at your work', knowledge: 'What you have learned', connections: 'People who would take your call', honor: 'How others judge your word'};
@@ -34,8 +34,8 @@ export function playerPanel(v, h) {
   const gen = v.gen > 1 ? tag(`${ordinal(v.gen)} generation`, '#0d9488') : '';
   const standing = s => `${s.rank} · ${count(s.score, 'point')}`;
   const heirCard = k => {
-    const g = k.gets, li = [g.wealth ? `<li class="ok">+${crowns(g.wealth)}${g.already ? ` (on top of ${crowns(g.already)} already shared out)` : ''}</li>` : '', g.fame ? `<li class="ok">+${g.fame} fame</li>` : '', g.office ? `<li class="${g.office.ok ? 'ok' : 'no'}">${esc(g.office.text)}</li>` : ''].join('');
-    return `<div class="heir"><span class="avatar" style="--c:${col}">${esc(initials(k.name))}</span><div class="heir-main"><div class="heir-top"><b>${esc(k.name)}</b>${tag(k.relation, '#0d9488')}${tag(standing(k.standing), '#8b5cf6')}</div><small>${k.age} years old · ${esc(k.role || k.job)} · ${esc(k.place)}, ${esc(k.country)} · ${crowns(k.wealth, 1)} · ${Math.round(k.fame)} fame</small><p class="muted">${esc(k.summary)}</p><ul class="heir-gets">${li || '<li>No inheritance.</li>'}</ul></div><button class="primary" data-play-heir="${k.id}">Continue as them</button></div>`;
+    const g = k.gets, li = [g.wealth ? `<li class="ok">+${coins(g.wealth)}${g.already ? ` (on top of ${coins(g.already)} already shared out)` : ''}</li>` : '', g.fame ? `<li class="ok">+${g.fame} fame</li>` : '', g.office ? `<li class="${g.office.ok ? 'ok' : 'no'}">${esc(g.office.text)}</li>` : ''].join('');
+    return `<div class="heir"><span class="avatar" style="--c:${col}">${esc(initials(k.name))}</span><div class="heir-main"><div class="heir-top"><b>${esc(k.name)}</b>${tag(k.relation, '#0d9488')}${tag(standing(k.standing), '#8b5cf6')}</div><small>${k.age} years old · ${esc(k.role || k.job)} · ${esc(k.place)}, ${esc(k.country)} · ${coins(k.wealth, 1)} · ${Math.round(k.fame)} fame</small><p class="muted">${esc(k.summary)}</p><ul class="heir-gets">${li || '<li>No inheritance.</li>'}</ul></div><button class="primary" data-play-heir="${k.id}">Continue as them</button></div>`;
   };
   if (!v.alive) return `<section class="pm">${head('YOU DIED', v.name, `${tag(`Died in year ${v.died ?? ''}, aged ${v.age}`, '#64748b')}${v.cause ? tag(v.cause, '#ef4444') : ''}${v.standing ? tag(standing(v.standing), '#8b5cf6') : ''}`, stop)}
     <div class="pm-grid"><section class="panel wide"><div class="panel-head"><div><h2>Your life</h2><p>${esc(v.summary)}</p></div></div><div class="pad">${lifeLines(v.lines, esc)}</div></section>
@@ -58,12 +58,12 @@ export function playerPanel(v, h) {
       const lines = [
         a ? line('goals', 'Ambition', a.label, a.progress) : line('goals', 'Ambition', 'None yet: choose a goal for your life'),
         pr ? line('goals', 'Undertaking', pr.label, (pr.total - pr.left) / pr.total * 100) : '',
-        b.post ? line('business', 'Career', `${b.post.rank} at ${b.post.name}, paid ${crowns(b.post.pay)} a year`) : '',
+        b.post ? line('business', 'Career', `${b.post.rank} at ${b.post.name}, paid ${coins(b.post.pay)} a year`) : '',
         b.mine.length ? line('business', 'Your firms', b.mine.map(f => f.name).join(', ')) : '',
         v.depth.holdings.owned.length ? line('wealth', 'Property', v.depth.holdings.owned.map(x => x.label.replace(/^An? /, '')).join(', ')) : ''
       ].join('');
       return `<div class="pm-two"><div class="pm-stack">
-        ${panel('Where you stand', `${first}, ${v.age} years old: ${esc(v.role || v.job)} in ${esc(v.home.name)}.`, `<div class="pad"><div class="pm-facts">${fact('Money', crowns(v.wealth), esc(st('wealth').note))}${fact('Fame', STAT_TEXT.fame(Math.round(v.fame)), esc(st('fame').note))}${fact('Health', STAT_TEXT.health(st('health').value), esc(st('health').note))}${fact('Skill', STAT_TEXT.skill(st('skill').value), esc(st('skill').note))}${fact('Contacts', STAT_TEXT.connections(st('connections').value), esc(st('connections').note))}${fact('Honor', STAT_TEXT.honor(st('honor').value), esc(st('honor').note))}</div></div>`)}
+        ${panel('Where you stand', `${first}, ${v.age} years old: ${esc(v.role || v.title || v.job)} in ${esc(v.home.name)}.`, `<div class="pad"><div class="pm-facts">${fact('Money', coins(v.wealth), esc(st('wealth').note))}${fact('Fame', STAT_TEXT.fame(Math.round(v.fame)), esc(st('fame').note))}${fact('Health', STAT_TEXT.health(st('health').value), esc(st('health').note))}${fact('Skill', STAT_TEXT.skill(st('skill').value), esc(st('skill').note))}${fact('Contacts', STAT_TEXT.connections(st('connections').value), esc(st('connections').note))}${fact('Honor', STAT_TEXT.honor(st('honor').value), esc(st('honor').note))}</div></div>`)}
         ${panel('What you are working on', 'Click any of these to go deeper.', `<div class="pad"><div class="pm-lines">${lines}</div></div>`)}
         ${panel('Recent seasons', '', `<div class="pad">${v.log.length ? seasonLines(v.log.slice(0, 6), esc) : '<p class="muted">Nothing yet. Press “Live one season”.</p>'}<button class="link" data-pm-main="journal">Full journal ›</button></div>`)}
       </div><div class="pm-stack">
@@ -101,7 +101,7 @@ export function playerPanel(v, h) {
       const firms = (h.world?.firms ?? []).filter(f => f.alive && f.town === v.home.id);
       return `<div class="pm-two"><div class="pm-stack">
         ${panel(esc(v.home.name), `${esc(cap(w.government) || 'No government')} in ${esc(v.country.name)}`, `<div class="pad"><div class="pm-facts">${fact('Food stores', `${Math.round(w.food)}%`, 'Of what the country needs')}${fact('Stability', `${Math.round(w.stability)}%`, 'How settled the country is')}${fact('Ruler', esc(w.ruler || 'Nobody'))}</div><div class="tags">${warn}</div><button class="link" data-focus-settlement="${v.home.id}">${icon('map')} Show on the map</button></div>`)}
-        ${panel('Firms in town', `${count(firms.length, 'firm')} trading here.`, `<div class="pad"><div class="pm-picks">${firms.map(f => `<div class="pm-pick"><div><b>${esc(f.name)}</b><small>${esc(f.kind)} · ${count(f.staff, 'employee')} · worth ${crowns(f.worth)}</small></div></div>`).join('') || '<p class="muted">No firm trades here yet. You could found the first.</p>'}</div></div>`)}
+        ${panel('Firms in town', `${count(firms.length, 'firm')} trading here.`, `<div class="pad"><div class="pm-picks">${firms.map(f => `<div class="pm-pick"><div><b>${esc(f.name)}</b><small>${esc(f.kind)} · ${count(f.staff, 'employee')} · worth ${coins(f.worth)}</small></div></div>`).join('') || '<p class="muted">No firm trades here yet. You could found the first.</p>'}</div></div>`)}
       </div><div class="pm-stack">
         ${panel('Move somewhere else', 'Done at the start of the next season. Crossing a border makes you a citizen there.', `<div class="pad"><div class="pm-towns">${v.nearby.map(town).join('') || '<p class="muted">Nowhere else to go.</p>'}</div></div>`)}
         ${panel('Local news', `From ${esc(v.home.name)}.`, `<div class="pad">${feed(h.world, h, {town: v.home.id, only: true, limit: 6})}</div>`)}
@@ -116,9 +116,9 @@ export function playerPanel(v, h) {
   };
   const body = main === 'goals' ? goalsTab(v, h) : main === 'wealth' ? wealthTab(v, h) : main === 'business' ? bizTab(v, h) : main === 'people' ? peopleTab(v, h) : main === 'news' ? newsTab(v, h.world, h) : (pages[main] ?? pages.overview)();
   const nav = `<nav class="pm-nav" role="tablist">${TABS.map(([id, label]) => `<button class="${main === id ? 'on' : ''}" data-pm-main="${id}" role="tab" aria-selected="${main === id}">${label}${id === 'goals' && v.depth.perks.points ? `<em title="Perk points to spend">${v.depth.perks.points}</em>` : ''}</button>`).join('')}</nav>`;
-  const strip = `<div class="pm-strip">${fact('Money', crowns(v.wealth))}${fact('Fame', STAT_TEXT.fame(Math.round(v.fame)))}${fact('Health', STAT_TEXT.health(v.health.value))}${fact('Standing', esc(v.standing.rank), count(v.standing.score, 'point'))}</div>`;
+  const strip = `<div class="pm-strip">${fact('Money', coins(v.wealth))}${fact('Fame', STAT_TEXT.fame(Math.round(v.fame)))}${fact('Health', STAT_TEXT.health(v.health.value))}${fact('Standing', esc(v.standing.rank), count(v.standing.score, 'point'))}</div>`;
   return `<section class="pm">
-    ${head('YOU ARE PLAYING', v.name, `${tag(cap(v.role || v.job), col)}${tag(`${v.age} years old`, '#64748b')}${tag(`${v.home.name}, ${v.country.name}`, col)}${v.overlay ? tag('Own story', '#64748b') : ''}${gen}${hurt}`, stop)}
+    ${head('YOU ARE PLAYING', v.name, `${tag(cap(v.role || v.title || v.job), col)}${tag(`${v.age} years old`, '#64748b')}${tag(`${v.home.name}, ${v.country.name}`, col)}${v.overlay ? tag('Own story', '#64748b') : ''}${gen}${hurt}`, stop)}
     <div class="pm-season"><div class="pm-clock"><span class="pm-yr">Year ${v.next.year}</span><b>${esc(v.next.name)}</b></div><div class="pm-pips">${pips}</div>
       <div class="pm-now"><small>${last ? `Last season · ${esc(SEASONS[last.season])} ${last.year}` : 'A new life'}</small><p>${last ? esc(last.text) : `${first} is about to begin.`}</p>
         <small>${queued ? `Next season: <b>${esc(queued)}</b> <button class="link" data-queue-clear>Cancel</button>` : `${first} will ${esc((cur?.label ?? 'carry on').toLowerCase())}.`}</small></div>
@@ -131,8 +131,8 @@ const KIND_STYLE = { windfall: ['coins', '#16a34a'], thieves: ['hammer', '#64748
 
 /** The pop-up for a life choice. Play stays paused until one option is picked. h: { esc, icon } */
 export function choiceHtml(ch, h) {
-  const { esc, icon } = h, [ic, col] = KIND_STYLE[ch.kind] || ['star', '#5b5bf0'];
-  return `<div class="choice-card" style="--c:${col}"><header class="choice-head"><span class="avatar xl sq" style="--c:${col}">${icon(ic)}</span><div><span class="eyebrow">A DECISION · ${['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'][ch.season]} ${ch.year}</span><h2>${esc(ch.title)}</h2></div></header>
+  const { esc, icon } = h, [ic, kcol] = KIND_STYLE[ch.kind] || ['star', '#5b5bf0'], col = ch.color || kcol;
+  return `<div class="choice-card" style="--c:${col}"><header class="choice-head"><span class="avatar xl sq" style="--c:${col}">${icon(ic)}</span><div><span class="eyebrow">${esc((ch.categoryLabel || 'A').toUpperCase())} DECISION · ${['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'][ch.season]} ${ch.year}</span><h2>${esc(ch.title)}</h2></div></header>
     <p class="choice-text">${esc(ch.text)}</p>
     <div class="choice-opts">${ch.options.map(o => `<button class="choice-opt" data-choice="${esc(o.id)}" ${o.enabled ? '' : 'disabled'}><b>${esc(o.label)}</b><small>${esc(o.enabled ? o.hint : o.why)}</small></button>`).join('')}</div>
     ${ch.options.some(o => o.needsFlow) && !ch.flow ? `<div class="choice-switch"><span>Some of these change the real world, so they need “People shape the world”.</span><button class="soft" data-run="life flow on">Turn it on</button></div>` : ""}<p class="muted choice-foot">Time is paused until you decide, then it carries on.</p></div>`;

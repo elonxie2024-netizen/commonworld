@@ -12,7 +12,7 @@ const RULES = [
   [/^(.+?) ran out of money; soldiers and officials go unpaid\./, m => h('economy', 70, `${m[1]} goes broke`, 'Soldiers and officials unpaid')],
   [/^The (.+?) deposit near (.+?) is exhausted; (.+?) cannot work it until it refills\./, m => h('economy', 66, `${cap(m[1])} runs dry near ${m[2]}`, `${m[3]} must wait for it to refill`)],
   [/^The (.+?) near (.+?) has fully recovered/, m => h('economy', 52, `${cap(m[1])} returns near ${m[2]}`, 'The deposit can be worked again')],
-  [/^Merchants carried (\d+) tons of (.+?) from (.+?) to (.+?), earning (\d+) coins\./, m => h('economy', 64, `${m[3]} ships ${n(m[1])} tons of ${m[2]} to ${m[4]}`, `Sale worth ${n(m[5])} crowns`)],
+  [/^Merchants carried (\d+) tons of (.+?) from (.+?) to (.+?), earning (\d+) coins\./, m => h('economy', 64, `${m[3]} ships ${n(m[1])} tons of ${m[2]} to ${m[4]}`, `Sale worth ${n(m[5])} coins`)],
   [/^(An uprising|A reform movement) in (.+?) replaced the (.+?) with a (.+?)\./, m => h('politics', m[1] === 'An uprising' ? 86 : 74, `${m[2]} becomes a ${m[4]}`, `${m[1] === 'An uprising' ? 'Uprising topples' : 'Reform ends'} the ${m[3]}`)],
   [/^(.+?) (seized power in a coup|seized absolute power) in (.+?)\./, m => h('politics', 80, `${m[3]}: ${m[1].replace(/ \(.*$/, '')} ${m[2]}`)],
   [/^(.+?) declared war on (.+?) over (.+)\.$/, m => h('war', 95, `${m[1]} declares war on ${m[2]}`, `Cause: ${m[3]}`)],

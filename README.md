@@ -22,7 +22,7 @@ The **World / Person / Split** buttons at the top switch between the two, or sho
 - **Economy and firms:** goods, prices, trade between countries, and companies from mills to railways that open as technology arrives, grow, go public or fail.
 - **Seven newspapers** (The National Times, The Financial Courier, The Review and four more) report wars, markets, discoveries, trials, festivals, a literary prize and an Inter-Town Cup.
 - **Disease and health:** outbreaks spread along roads and borders, with cures, immunity and eradication.
-- **Person mode,** with ten pages for your character: Overview, Routine, Character, Goals, Wealth, Business, People, Place, News and Journal. It also has ambitions, perks, property, rivals, partners and heirs.
+- **Person mode,** with 20 lines of work (farmer to banker, ship captain, engineer, lawyer and journalist), six kinds of decisions (personal, career, money, family, community and world events) and ten pages for your character: Overview, Routine, Character, Goals, Wealth, Business, People, Place, News and Journal. It also has ambitions, perks, property, rivals, partners and heirs.
 - **Save and open** a world as a file. A seed gives you the same world every time.
 - **For tinkerers:** right-click anything to edit it, and press `~` for a text console with a full command language (reference below).
 
