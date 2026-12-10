@@ -148,7 +148,7 @@ const countryOptions = () => [['', 'All countries'], ...activeCountries().map(c 
 const searchBox = placeholder => `<label class="search">${icon('search')}<input id="search" placeholder="${placeholder}" value="${esc(view.search)}" autocomplete="off"></label>`;
 const pager = (count) => { const pages = Math.max(1, Math.ceil(count / PAGE)); view.page = Math.min(view.page, pages - 1); return `<div class="pager"><button data-page="prev" ${view.page === 0 ? 'disabled' : ''}>← Previous</button><span>Page ${view.page + 1} of ${pages}</span><button data-page="next" ${view.page >= pages - 1 ? 'disabled' : ''}>Next →</button></div>`; };
 
-const personCard = p => `<button class="person-card ${p.alive === false ? 'gone' : ''}" data-person="${p.id}" style="--c:${cc(p.country)}"><span class="avatar">${esc(initials(p.name))}</span><span class="pc-body"><b>${esc(p.name)}</b><small>${esc(p.role || p.job || 'resident')} · ${p.age} years old${p.alive === false ? ' · deceased' : ''}</small><small>${esc(p.settlementName)} · #${p.id}</small></span>${p.infection ? `<i class="sick" title="${esc(p.infection)}"></i>` : ''}</button>`;
+const personCard = p => `<button class="person-card ${p.alive === false ? 'gone' : ''}" data-person="${p.id}" style="--c:${cc(p.country)}"><span class="avatar">${esc(initials(p.name))}</span><span class="pc-body"><b>${esc(p.name)}</b><small>${esc(p.role || p.title || p.job || 'resident')} · ${p.age} years old${p.alive === false ? ' · deceased' : ''}</small><small>${esc(p.settlementName)} · #${p.id}</small></span>${p.infection ? `<i class="sick" title="${esc(p.infection)}"></i>` : ''}</button>`;
 const placeCard = s => {
   const max = Math.max(1, ...snap.settlements.map(x => x.population));
   return `<article class="place-card ${s.abandoned ? 'gone' : ''}" style="--c:${cc(s.country)}" data-settlement="${s.id}" role="button" tabindex="0"><div class="pl-top"><span>${esc(s.kind || 'settlement')}</span>${s.capital ? tag('★ Capital', '#f59e0b') : ''}${s.abandoned ? tag('Abandoned', '#ef4444') : ''}</div><h3>${esc(s.name)}</h3><p><i class="dot"></i>${esc(s.countryName)} · ${esc(s.terrainText || '')}</p><div class="meter"><i style="width:${Math.max(2, s.population / max * 100)}%"></i></div><div class="pl-foot"><b>${num(s.population)}</b> residents<small>#${s.id}</small></div></article>`;
@@ -436,7 +436,7 @@ const RESULTS = {
   },
   people() {
     const q = view.search.trim().toLowerCase().replace(/^#/, '');
-    let list = snap.people.filter(p => (view.status === 'all' || (view.status === 'living') === (p.alive !== false)) && (!view.country || String(p.country) === view.country) && (!view.job || p.job === view.job) && (!view.infected || p.infection) && (!q || String(p.id) === q || `${p.name} ${p.job} ${p.role} ${p.settlementName}`.toLowerCase().includes(q)));
+    let list = snap.people.filter(p => (view.status === 'all' || (view.status === 'living') === (p.alive !== false)) && (!view.country || String(p.country) === view.country) && (!view.job || p.job === view.job) && (!view.infected || p.infection) && (!q || String(p.id) === q || `${p.name} ${p.job} ${p.title} ${p.role} ${p.settlementName}`.toLowerCase().includes(q)));
     const sorters = { fame: (a, b) => (b.fame || 0) - (a.fame || 0), wealth: (a, b) => (b.wealth || 0) - (a.wealth || 0), age: (a, b) => b.age - a.age, name: (a, b) => a.name.localeCompare(b.name) };
     list = list.sort(sorters[view.sort] || sorters.fame);
     setCount(`${num(list.length)} people`);
@@ -476,8 +476,8 @@ const DIALOGS = {
   person(p) {
     const n = quote(p.name), alive = p.alive !== false, parents = (p.parents || []).map(id => idx.people.get(String(id))).filter(Boolean), kids = idx.kids.get(String(p.id)) || [];
     const country = idx.countries.get(String(p.country)), place = idx.settlements.get(String(p.settlement));
-    return `${dlgHead(cc(p.country), `<span class="avatar xl" style="--c:${cc(p.country)}">${esc(initials(p.name))}</span>`, 'PERSON', p.name, `${tag(p.role || p.job || 'resident', cc(p.country))}${alive ? tag('Living', '#10b981') : tag(`Died year ${p.died ?? '?'}${p.causeOfDeath ? ' · ' + p.causeOfDeath : ''}`, '#64748b')}${p.infection ? tag('Infected: ' + p.infection, '#ef4444') : ''}`)}
-    <div class="dlg-body"><div class="statgrid">${stat('Age', count(p.age, 'year'))}${stat('Born', 'year ' + p.born)}${stat('Occupation', esc(p.job || 'resident'))}${stat('Wealth', coins(p.wealth, 1))}${stat('Fame', num(p.fame, 1) + ' fame')}${stat('Lineage', esc(p.lineageName))}</div>
+    return `${dlgHead(cc(p.country), `<span class="avatar xl" style="--c:${cc(p.country)}">${esc(initials(p.name))}</span>`, 'PERSON', p.name, `${tag(p.role || p.title || p.job || 'resident', cc(p.country))}${alive ? tag('Living', '#10b981') : tag(`Died year ${p.died ?? '?'}${p.causeOfDeath ? ' · ' + p.causeOfDeath : ''}`, '#64748b')}${p.infection ? tag('Infected: ' + p.infection, '#ef4444') : ''}`)}
+    <div class="dlg-body"><div class="statgrid">${stat('Age', count(p.age, 'year'))}${stat('Born', 'year ' + p.born)}${stat('Occupation', esc(p.title || p.job || 'resident'))}${stat('Wealth', coins(p.wealth, 1))}${stat('Fame', num(p.fame, 1) + ' fame')}${stat('Lineage', esc(p.lineageName))}</div>
     <div class="linkrow"><span>Country</span>${country ? chipLink('country', country) : '—'}<span>Home</span>${place ? chipLink('settlement', place) : '—'}</div>
     ${parents.length || kids.length ? `<h3 class="sub">Family</h3><div class="linkrow">${parents.length ? '<span>Parents</span>' : ''}${parents.map(x => chipLink('person', x)).join('')}${kids.length ? '<span>Children</span>' : ''}${kids.slice(0, 12).map(x => chipLink('person', x)).join('')}${kids.length > 12 ? `<small class="muted">+${kids.length - 12} more</small>` : ''}</div>` : ''}
     ${alive ? `<div class="actions"><button class="primary" data-play-as="${p.id}">${icon('user')} Play as this person</button></div>` : ''}
@@ -722,7 +722,7 @@ const map = new WorldMap(mapHost, {
     const it = hit.item, rect = mapHost.getBoundingClientRect();
     tip.innerHTML = hit.type === 'ping' ? `<b>${esc(it.headline)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ''}<span>Year ${it.year} · click to open</span>`
       : hit.type === 'person'
-      ? `<b>${esc(it.name)}</b><span>${esc(it.role || it.job || 'resident')} · ${it.age} years old</span><span>${esc(it.settlementName)} · ${coins(it.wealth)}${it.infection ? ' · ' + esc(it.infection) : ''}</span>`
+      ? `<b>${esc(it.name)}</b><span>${esc(it.role || it.title || it.job || 'resident')} · ${it.age} years old</span><span>${esc(it.settlementName)} · ${coins(it.wealth)}${it.infection ? ' · ' + esc(it.infection) : ''}</span>`
       : hit.type === 'expedition' ? `<b>${esc(it.countryName)} settlers</b><span>${it.people} people from ${esc(it.originName)}</span><span>${it.kind === 'found' ? 'Heading to found a new town' : 'Heading to ' + esc(it.targetName || 'a new home')} · about ${etaYears(it)} yr</span>`
       : hit.type === 'army' ? `<b>${esc(it.countryName)} army</b><span>${num(it.men)} ${esc(it.unit || 'soldiers')} from ${esc(it.originName)}</span><span>${it.state === 'besieging' ? 'Besieging' : 'Marching on'} ${esc(it.objectiveName)} (${esc(it.enemyName)})</span>`
       : hit.type === 'caravan' ? `<b>${it.size >= 40 ? 'Large merchant band' : 'Merchant band'}</b><span>${it.size} ${esc(it.countryName)} merchants with ${esc(it.cargo)}</span><span>${esc(it.originName)} → ${esc(it.destName)}${it.mode === 'sea' ? ' by ship' : ''}</span>${it.carries ? `<span>Carrying ${esc(it.carries)}</span>` : ''}`

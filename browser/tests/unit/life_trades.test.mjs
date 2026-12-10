@@ -66,3 +66,16 @@ test('a firm can be closed only by its owner, for 70 percent of its capital', as
   const {bizAct} = await import('../../dist/sim/world_firms.js');
   assert.equal(typeof bizAct, 'function');
 });
+
+test('the world calls people by their line of work, and the player’s page lists the lines open to them', async () => {
+  const {titleFor, careers} = await import('../../dist/sim/life_trades.js');
+  assert.equal(titleFor({id: 5, job: 'merchant', wealth: 10, age: 40}, true), 'businessman');
+  assert.equal(titleFor({id: 5, job: 'farmer', wealth: 500, age: 40}), 'landowner');
+  assert.equal(titleFor({id: 5, job: 'farmer', wealth: 5, age: 40}), 'farmer');
+  assert.equal(titleFor({id: 5, job: 'merchant', wealth: 10, age: 12}), 'merchant', 'children keep their plain job');
+  const names = new Set(); for (let id = 1; id <= 60; id++) names.add(titleFor({id, job: 'merchant', wealth: 300, age: 40}));
+  assert.ok(names.has('banker') && names.has('investor'));
+  const {g, p, pl} = playerOf('merchant'); g.life.apply(g.sim, p, {dw: 400}); pl.stats.skill = 60;
+  const c = g.playerView().careers; assert.equal(c.job, 'merchant'); assert.ok(c.rows.length >= 5 && c.rows.some(r => r.id === 'businessman'));
+  const snap = g.snapshot(); assert.ok(snap.people.some(q => q.title && q.title !== q.job), 'the people list carries line-of-work titles');
+});

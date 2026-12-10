@@ -16,6 +16,7 @@ import {depthSeason, depthAct, ensureDepth} from './life_depth.js';
 import {detect, resolveChoice} from './life_events.js';
 import {succeed} from './life_succession.js';
 import {World, worldOf} from './world.js';
+import {titleFor} from './life_trades.js';
 import {bizAct} from './world_firms.js';
 import {observers} from './warfare.js';
 import {Simulation, Person, Settlement, Sickness, Lineage, Country, NameGenerator} from './civsim.js';
@@ -305,6 +306,7 @@ export class Engine {
   snapshot() {
     const sim = this.sim;
     const {countries, settlements, lineages, people, archive} = sim;
+    const owners = new Set(); for (const f of (this.life?.world?.firms?.values() ?? [])) if (f.alive) for (const id of [f.owner, f.founder, f.ceo]) if (id != null) owners.add(id);
     const pop = new Map(), residents = new Map(), ill = new Map(), sickBy = new Map();
     for (const p of people.values()) {
       pop.set(p.country, (pop.get(p.country) || 0) + 1);
@@ -429,7 +431,7 @@ export class Engine {
       people: [...archive.values()].map(p => ({
         id: p.id, name: full(p), first: p.first, age: p.age, country: p.country, countryName: cname(p.country), settlement: p.settlement,
         settlementName: settlements.get(p.settlement)?.name ?? 'Unsettled', lineageName: lineages.get(p.lineage)?.surname ?? 'Unknown',
-        wealth: p.wealth ?? 0, job: p.job ?? 'resident', role: p.public_role, fame: p.fame ?? 0, infection: p.infection, alive: people.has(p.id),
+        wealth: p.wealth ?? 0, job: p.job ?? 'resident', title: titleFor(p, owners.has(p.id)), role: p.public_role, fame: p.fame ?? 0, infection: p.infection, alive: people.has(p.id),
         born: p.born, died: p.died, causeOfDeath: p.cause_of_death, parents: [...(p.parents ?? [])],
       })),
       diseases: [...sim.sicknesses.values()].map(d => ({

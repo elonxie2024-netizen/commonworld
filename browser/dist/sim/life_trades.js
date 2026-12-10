@@ -110,3 +110,29 @@ export function startingTrade(id, job, have) {
   const h = (id * 2654435761) >>> 0, opts = Object.entries(TRADES).filter(([, t]) => t.base === job && !missing(t, have));
   return opts.length && h % 100 < 55 ? opts[(h >>> 7) % opts.length][0] : null;
 }
+
+/** What a person of this job is called in the world: their line of work when it shows (a firm's owner is a businessman, the rich merchant an investor...). Worked out from who they are, so nobody's saved data changes. */
+export function titleFor(p, ownsFirm = false) {
+  const job = p.job ?? 'resident', w = p.wealth ?? 0, h = ((p.id * 2654435761) >>> 0), age = p.age ?? 0;
+  if (age < 18) return job;
+  if (job === 'merchant') {
+    if (ownsFirm) return 'businessman';
+    if (w >= 220) return h % 2 ? 'banker' : 'investor';
+    if (w >= 120 && h % 3 === 0) return 'investor';
+    if (w >= 60 && h % 5 === 0) return 'ship captain';
+    return h % 3 === 0 ? 'shopkeeper' : 'merchant';
+  }
+  if (job === 'artisan' && age >= 25 && h % 3 === 0) return 'engineer';
+  if (job === 'scholar') return h % 3 === 0 ? 'lawyer' : h % 3 === 1 ? 'journalist' : 'scholar';
+  if (job === 'teacher' && h % 6 === 0) return 'journalist';
+  if (job === 'farmer' && w >= 80) return 'landowner';
+  return job;
+}
+
+/** The lines of work the player could take up (or has), for the Character page. */
+export function careers(pl, v, st) {
+  const have = {wealth: v.wealth, skill: st.skill, knowledge: st.knowledge}, cur = tradeOf(pl, v.job);
+  const rows = Object.entries(TRADES).filter(([, t]) => t.base === v.job).map(([id, t]) => { const why = cur?.label === t.label ? '' : missing(t, have); return {id, label: t.label, blurb: t.blurb, current: cur === t, enabled: cur !== t && !why, why}; });
+  const reach = Object.entries(TRADES).filter(([, t]) => t.base !== v.job).map(([, t]) => t.base);
+  return {job: v.job, title: titleOf(pl, v.job), rows, canGoBack: !!cur, elsewhere: [...new Set(reach)].sort()};
+}

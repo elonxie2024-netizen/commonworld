@@ -10,12 +10,18 @@ import {newStats, honorWord, health, context, focusSpecs, runFocus, defaultFocus
 import {initDepth, depthView} from './life_depth.js';
 
 import {money} from './units.js';
-import {TRADES, tradeOf, titleOf, missing, startingTrade} from './life_trades.js';
+import {TRADES, tradeOf, titleOf, missing, startingTrade, titleFor, careers} from './life_trades.js';
+
+/** The line of work the world already calls them (a firm's owner is a businessman...), if they meet its needs; otherwise a few start in one at random. */
+function derivedTrade(p, have) {
+  const t = titleFor(p), e = Object.entries(TRADES).find(([, x]) => x.label.toLowerCase() === t);
+  return e && e[1].base === p.job && !missing(e[1], have) ? e[0] : startingTrade(p.id, p.job, have);
+}
 
 /** The player's record, or null. { id, season (0-3 played this year; 4 = year over), log, since, choice, last, eventKey, gen, line, mark, stats, focus, queue } */
 export function newPlayer(sim, id, from = null) {
   const p = sim.people.get(id), stats = newStats(p ?? sim.archive.get(id) ?? {age: 20}, from);
-  return {id, season: 4, log: [], since: sim.year, choice: null, last: {}, eventKey: null, gen: 1, line: [], mark: null, stats, focus: p ? defaultFocus(p) : 'work', queue: null, trade: p ? startingTrade(id, p.job, {wealth: p.wealth ?? 0, skill: stats.skill, knowledge: stats.knowledge}) : null, ...initDepth(sim, id)};
+  return {id, season: 4, log: [], since: sim.year, choice: null, last: {}, eventKey: null, gen: 1, line: [], mark: null, stats, focus: p ? defaultFocus(p) : 'work', queue: null, trade: p ? derivedTrade(p, {wealth: p.wealth ?? 0, skill: stats.skill, knowledge: stats.knowledge}) : null, ...initDepth(sim, id)};
 }
 
 /** Towns a person could travel to, nearest first. */
@@ -132,7 +138,7 @@ export function playerView(sim, life) {
     {id: 'honor', label: 'Honor', value: Math.round(st.honor), min: -100, max: 100, note: honorWord(st.honor)}
   ];
   return {
-    ...base, age: p.age, born: arch.born, lineage: sim.lineage_name(p.lineage), job: v.job, title: titleOf(pl, v.job), role: v.role, wealth: v.wealth, fame: v.fame,
+    ...base, age: p.age, born: arch.born, lineage: sim.lineage_name(p.lineage), job: v.job, title: titleOf(pl, v.job), careers: careers(pl, v, st), role: v.role, wealth: v.wealth, fame: v.fame,
     standing: story.standing, summary: story.summary, lines: story.lines.slice(-12), overlay: !life.flow && life.track.has(pl.id),
     country: {id: v.country, name: c?.name ?? ''}, home: {id: v.settlement, name: here?.name ?? '', gx: here?.gx ?? null, gy: here?.gy ?? null, kind: here?.kind ?? ''},
     health: {infection: p.infection ?? null, woundedUntil: (p.wounded_until ?? 0) > sim.year ? p.wounded_until : 0, value: hl.value},

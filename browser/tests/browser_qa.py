@@ -44,7 +44,7 @@ with sync_playwright() as p:
     assert page.locator('[data-mode]').count() == 3 and page.locator('[data-mode="person"].on').count() == 1, 'the mode switch shows Person'
     assert page.locator('.pm-nav button').count() == 10 and page.locator('.pm-fact').count() >= 6, 'person mode opens on an overview with ten pages'
     page.click('[data-pm-main="routine"]'); assert page.locator('.pm-focus').count() >= 4, 'the routine page offers focuses'
-    page.click('[data-pm-main="character"]'); assert page.locator('.pm-stat').count() >= 7 and page.locator('[data-depth="perk"]').count() >= 5, 'the character page has stats and perks'
+    page.click('[data-pm-main="character"]'); assert 'Line of work' in page.inner_text('.pm-page'), 'the character page lists lines of work'; assert page.locator('.pm-stat').count() >= 7 and page.locator('[data-depth="perk"]').count() >= 5, 'the character page has stats and perks'
     assert 'coins' in page.inner_text('.pm-strip') and 'fame' in page.inner_text('.pm-strip'), 'numbers carry their units'
     # depth: goals, property and people live on their own pages
     page.click('[data-pm-main="goals"]'); assert page.locator('[data-depth="ambition"]').count() >= 5 and page.locator('[data-depth="perk"]').count() == 0, 'goals page offers ambitions'

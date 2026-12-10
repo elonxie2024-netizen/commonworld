@@ -20,7 +20,7 @@ test('what you can do depends on who you are: trade, age and wealth', () => {
   const kits = {};
   for (const job of ['farmer', 'merchant', 'healer', 'scholar', 'soldier', 'politician', 'artisan', 'performer', 'laborer']) {
     const p = byJob(g, job); if (!p) continue;
-    kits[job] = ids(g.playAs(p.id).view);
+    g.playAs(p.id); g.life.player.trade = null; kits[job] = ids(g.playerView()); // the plain job (a line of work such as landowner has focuses of its own, tested in life_trades)
     assert.ok(kits[job].includes('work') && kits[job].includes('study'), `${job} can always work and study`);
   }
   assert.ok(Object.keys(kits).length >= 5, 'a good spread of trades in the world');
