@@ -5,7 +5,7 @@ const SEASON_ICONS = ['🌱', '☀️', '🍂', '❄️'];
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 import {goalsTab, perksPanel, wealthTab, peopleTab} from './depth.js';
 import {bizTab, newsTab, feed} from './world.js';
-import {coins, count, signed, ordinal} from '../util.js';
+import {coins, count, signed, ordinal, xl} from '../util.js';
 
 export const TABS = [['overview', 'Overview'], ['routine', 'Routine'], ['character', 'Character'], ['goals', 'Goals'], ['wealth', 'Wealth'], ['business', 'Business'], ['people', 'People'], ['place', 'Place'], ['news', 'News'], ['journal', 'Journal']];
 let main = 'overview'; // which page of the person's life is open
@@ -35,7 +35,7 @@ export function playerPanel(v, h) {
   const standing = s => `${s.rank} · ${count(s.score, 'point')}`;
   const heirCard = k => {
     const g = k.gets, li = [g.wealth ? `<li class="ok">+${coins(g.wealth)}${g.already ? ` (on top of ${coins(g.already)} already shared out)` : ''}</li>` : '', g.fame ? `<li class="ok">+${g.fame} fame</li>` : '', g.office ? `<li class="${g.office.ok ? 'ok' : 'no'}">${esc(g.office.text)}</li>` : ''].join('');
-    return `<div class="heir"><span class="avatar" style="--c:${col}">${esc(initials(k.name))}</span><div class="heir-main"><div class="heir-top"><b>${esc(k.name)}</b>${tag(k.relation, '#0d9488')}${tag(standing(k.standing), '#8b5cf6')}</div><small>${k.age} years old · ${esc(k.role || k.job)} · ${esc(k.place)}, ${esc(k.country)} · ${coins(k.wealth, 1)} · ${Math.round(k.fame)} fame</small><p class="muted">${esc(k.summary)}</p><ul class="heir-gets">${li || '<li>No inheritance.</li>'}</ul></div><button class="primary" data-play-heir="${k.id}">Continue as them</button></div>`;
+    return `<div class="heir"><span class="avatar" style="--c:${col}">${esc(initials(k.name))}</span><div class="heir-main"><div class="heir-top"><b>${xl('person', k.id, k.name)}</b>${tag(k.relation, '#0d9488')}${tag(standing(k.standing), '#8b5cf6')}</div><small>${k.age} years old · ${esc(k.role || k.job)} · ${esc(k.place)}, ${esc(k.country)} · ${coins(k.wealth, 1)} · ${Math.round(k.fame)} fame</small><p class="muted">${esc(k.summary)}</p><ul class="heir-gets">${li || '<li>No inheritance.</li>'}</ul></div><button class="primary" data-play-heir="${k.id}">Continue as them</button></div>`;
   };
   if (!v.alive) return `<section class="pm">${head('YOU DIED', v.name, `${tag(`Died in year ${v.died ?? ''}, aged ${v.age}`, '#64748b')}${v.cause ? tag(v.cause, '#ef4444') : ''}${v.standing ? tag(standing(v.standing), '#8b5cf6') : ''}`, stop)}
     <div class="pm-grid"><section class="panel wide"><div class="panel-head"><div><h2>Your life</h2><p>${esc(v.summary)}</p></div></div><div class="pad">${lifeLines(v.lines, esc)}</div></section>
@@ -97,11 +97,11 @@ export function playerPanel(v, h) {
 
     place() {
       const moveAct = v.oneoffs.find(a => a.id === 'move');
-      const town = t => `<div class="pm-town"><span class="flag-dot sm" style="--c:${cc(t.country)}">${esc(t.name.charAt(0))}</span><div><b>${esc(t.name)}</b><small>${esc(t.countryName)}${t.home ? '' : ' (abroad)'} · ${count(t.distance, 'tile')} away · ${count(t.population, 'person', 'people')}</small></div><button class="soft" data-queue="move" data-queue-arg="${t.id}" ${moveAct?.enabled === false ? 'disabled' : ''}>Move here</button></div>`;
+      const town = t => `<div class="pm-town"><span class="flag-dot sm" style="--c:${cc(t.country)}">${esc(t.name.charAt(0))}</span><div><b>${xl('settlement', t.id, t.name)}</b><small>${xl('country', t.country, t.countryName)}${t.home ? '' : ' (abroad)'} · ${count(t.distance, 'tile')} away · ${count(t.population, 'person', 'people')}</small></div><button class="soft" data-queue="move" data-queue-arg="${t.id}" ${moveAct?.enabled === false ? 'disabled' : ''}>Move here</button></div>`;
       const firms = (h.world?.firms ?? []).filter(f => f.alive && f.town === v.home.id);
       return `<div class="pm-two"><div class="pm-stack">
         ${panel(esc(v.home.name), `${esc(cap(w.government) || 'No government')} in ${esc(v.country.name)}`, `<div class="pad"><div class="pm-facts">${fact('Food stores', `${Math.round(w.food)}%`, 'Of what the country needs')}${fact('Stability', `${Math.round(w.stability)}%`, 'How settled the country is')}${fact('Ruler', esc(w.ruler || 'Nobody'))}</div><div class="tags">${warn}</div><button class="link" data-focus-settlement="${v.home.id}">${icon('map')} Show on the map</button></div>`)}
-        ${panel('Firms in town', `${count(firms.length, 'firm')} trading here.`, `<div class="pad"><div class="pm-picks">${firms.map(f => `<div class="pm-pick"><div><b>${esc(f.name)}</b><small>${esc(f.kind)} · ${count(f.staff, 'employee')} · worth ${coins(f.worth)}</small></div></div>`).join('') || '<p class="muted">No firm trades here yet. You could found the first.</p>'}</div></div>`)}
+        ${panel('Firms in town', `${count(firms.length, 'firm')} trading here.`, `<div class="pad"><div class="pm-picks">${firms.map(f => `<div class="pm-pick"><div><b>${xl('firm', f.id, f.name)}</b><small>${esc(f.kind)} · ${count(f.staff, 'employee')} · worth ${coins(f.worth)}</small></div></div>`).join('') || '<p class="muted">No firm trades here yet. You could found the first.</p>'}</div></div>`)}
       </div><div class="pm-stack">
         ${panel('Move somewhere else', 'Done at the start of the next season. Crossing a border makes you a citizen there.', `<div class="pad"><div class="pm-towns">${v.nearby.map(town).join('') || '<p class="muted">Nowhere else to go.</p>'}</div></div>`)}
         ${panel('Local news', `From ${esc(v.home.name)}.`, `<div class="pad">${feed(h.world, h, {town: v.home.id, only: true, limit: 6})}</div>`)}

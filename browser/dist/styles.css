@@ -987,3 +987,9 @@ dialog.ask{width:min(420px,calc(100vw - 24px));padding:26px}.ask-body p{margin:0
 .welcome-text{flex:1 1 320px;min-width:0}.welcome-text h2{margin:0 0 4px;font-size:17px}.welcome-text p{margin:0;color:var(--muted,#667);font-size:14px;line-height:1.45}
 .welcome-go{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .link.danger{color:#be123c}
+
+/* Names that open what they name: plain lettering, and the color changes when the pointer is on the text */
+.xl{cursor:pointer;color:inherit;font:inherit;border-radius:3px;transition:color .12s}
+.xl:hover,.xl:focus-visible{color:var(--brand,#5b5bf0)}
+.xl:focus-visible{outline:2px solid var(--brand,#5b5bf0);outline-offset:2px}
+.panel .xl:hover,.panel .xl:focus-visible,.dlg-body .xl:hover,.dlg-body .xl:focus-visible{color:var(--brand,#5b5bf0)}

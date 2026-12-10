@@ -2,7 +2,7 @@
 // Everything shown comes from snap.world (built in the worker by sim/world.js) and, in person mode, snap.player.biz.
 // h: { esc, num, tag, icon, panel, kpi, lineChart, empty }
 
-import {coins, count} from '../util.js';
+import {coins, count, xl} from '../util.js';
 let channel = 'all'; // which channel's stories are shown
 export const setChannel = c => { channel = c; };
 let sel = null; // the firm open on the Business page
@@ -61,10 +61,17 @@ const FIRM_COLS = (f, h, mine = false) => {
 
 function firmCard(f, h, extra = '') {
   const {esc, num, tag} = h;
-  return `<section class="panel firm-card"><div class="panel-head"><div><h2>${esc(f.name)}</h2><p>${esc(f.kind)} in ${esc(f.townName)} · founded in year ${f.born} by ${f.founder != null ? `<button class="link" data-person="${f.founder}">${esc(f.founderName)}</button>` : esc(f.founderName)}</p></div>${f.alive ? tag(f.pub ? 'Public' : 'Private', f.pub ? '#0369a1' : '#64748b') : tag(`Closed in year ${f.ended}`, '#be123c')}</div><div class="pad">
+  return `<section class="panel firm-card"><div class="panel-head"><div><h2>${esc(f.name)}</h2><p>${esc(f.kind)} in ${xl('settlement', f.town, f.townName)} · founded in year ${f.born} by ${f.founder != null ? xl('person', f.founder, f.founderName) : esc(f.founderName)}</p></div>${f.alive ? tag(f.pub ? 'Public' : 'Private', f.pub ? '#0369a1' : '#64748b') : tag(`Closed in year ${f.ended}`, '#be123c')}</div><div class="pad">
     <div class="statgrid"><div class="statbox"><span>Capital</span><b>${coins(f.cap)}</b></div><div class="statbox"><span>Worth</span><b>${coins(f.worth)}</b></div><div class="statbox"><span>Last year</span><b>${f.profit >= 0 ? '+' : '−'}${coins(Math.abs(f.profit))}</b></div><div class="statbox"><span>Staff</span><b>${count(f.staff, 'employee')}</b></div><div class="statbox"><span>Reputation</span><b>${f.rep}%</b></div><div class="statbox"><span>Branches</span><b>${count(f.branches, 'branch', 'branches')}</b></div></div>
-    ${f.ceoName && f.ceoName !== f.founderName ? `<p class="muted">Run by ${f.ceo != null ? `<button class="link" data-person="${f.ceo}">${esc(f.ceoName)}</button>` : esc(f.ceoName)}</p>` : ''}
+    ${f.ceoName && f.ceoName !== f.founderName ? `<p class="muted">Run by ${f.ceo != null ? xl('person', f.ceo, f.ceoName) : esc(f.ceoName)}</p>` : ''}
     <ol class="life-lines">${f.hist.map(([y, t]) => `<li><b>Year ${y}</b><span>${esc(t)}</span></li>`).join('')}</ol>${extra}</div></section>`;
+}
+
+/** What opens when you click a firm's name anywhere: its figures, who runs it, its history and the other firms in its town. */
+export function firmDetail(f, h, w) {
+  const {esc} = h, others = w.firms.filter(x => x.alive && x.town === f.town && x.id !== f.id).sort((a, b) => b.worth - a.worth).slice(0, 8);
+  const peers = others.length ? `<section class="panel"><div class="panel-head"><div><h2>Other firms in ${esc(f.townName)}</h2><p>${others.length === 1 ? 'The only other firm' : 'The largest others'} trading there.</p></div></div><div class="pad">${others.map(o => `<div class="wrow"><b>${xl('firm', o.id, o.name)}</b><small>${esc(o.kind)} · worth ${coins(o.worth)} · ${count(o.staff, 'employee')}</small></div>`).join('')}</div></section>` : '';
+  return `<div class="dlg-body firm-dlg">${firmCard(f, h)}${peers}</div>`;
 }
 
 /** The Business page for the simulation view. */
@@ -85,12 +92,12 @@ const bbtn = (kind, id, label, ok = true, why = '', cls = 'soft', arg = null) =>
 export function bizTab(v, h) {
   const {esc, num, tag} = h, b = v.biz, first = esc(v.name.split(' ')[0]);
   const post = b.post ? `<div class="pm-goal"><div><b>${esc(b.post.rank)} at ${esc(b.post.name)}</b><small>Paid ${coins(b.post.pay)} a year${b.post.next ? `. The next step is ${esc(b.post.next.toLowerCase())}: skill and friends help` : '. You have risen as far as you can'}.</small></div>${bbtn('quit', null, 'Leave the post')}</div>` : `<p class="muted">${first} works for no firm. Take a post in a firm below: it pays every year and you may rise.</p>`;
-  const mine = b.mine.length ? b.mine.map(f => `<div class="pm-pick biz-mine"><div><b>${esc(f.name)}</b><small>${esc(f.kind)} · ${esc(f.townName)} · worth ${coins(f.worth)} · ${f.profit >= 0 ? 'earned' : 'lost'} ${coins(Math.abs(f.profit))} last year · ${count(f.staff, 'employee')}${f.pub ? ' · public' : ''}</small>
+  const mine = b.mine.length ? b.mine.map(f => `<div class="pm-pick biz-mine"><div><b>${xl('firm', f.id, f.name)}</b><small>${esc(f.kind)} · ${esc(f.townName)} · worth ${coins(f.worth)} · ${f.profit >= 0 ? 'earned' : 'lost'} ${coins(Math.abs(f.profit))} last year · ${count(f.staff, 'employee')}${f.pub ? ' · public' : ''}</small>
       <small class="muted">How it is run:</small><div class="strats">${b.strategies.map(s => bbtn('strategy', f.id, esc(s.label), f.strat !== s.id, 'Already so', f.strat === s.id ? 'primary' : 'soft', s.id)).join('')}</div><small>${esc(b.strategies.find(s => s.id === f.strat)?.text ?? '')}</small></div><button class="link danger" data-biz="close" data-biz-id="${f.id}" data-biz-ask="${esc(`Close ${f.name} for good? You get back about ${coins(Math.round(f.cap * 0.7))} (70% of its capital), its ${count(f.staff, 'employee')} lose their jobs, and the firm cannot be reopened. Only do this if you want to give it up.`)}" title="Permanently close this firm and take out 70% of its capital">Close firm for good…</button></div>`).join('') : '<p class="muted">You run no firm of your own.</p>';
   const found = b.sectors.map(s => `<div class="pm-pick ${s.enabled ? '' : 'off'}"><div><b>${esc(s.label)}</b><small>Typical return about ${s.roi}% a year.${s.enabled ? '' : ' ' + esc(s.why)}</small></div>${bbtn('found', s.id, `Found · ${coins(s.cost)}`, s.enabled, s.why)}</div>`).join('');
-  const hiring = b.hiring.map(f => `<div class="pm-pick ${f.enabled ? '' : 'off'}"><div><b>${esc(f.name)}</b><small>${esc(f.kind)} · ${esc(f.townName)} · ${count(f.staff, 'employee')}${f.enabled ? '' : ' · ' + esc(f.why)}</small></div>${bbtn('work', f.id, `Take a post · ${coins(f.pay)} a year`, f.enabled, f.why)}</div>`).join('') || '<p class="muted">No firm in this country is looking for anyone yet.</p>';
-  const stakes = b.stakes.map(s => `<div class="pm-pick"><div><b>${esc(s.name)}</b><small>${count(s.shares, 'share')} worth ${coins(s.value)} · ${s.roi}% a year</small></div>${bbtn('sell', s.id, 'Sell 5')}</div>`).join('');
-  const market = b.market.map(m => `<div class="pm-pick ${m.enabled ? '' : 'off'}"><div><b>${esc(m.name)}</b><small>${esc(m.kind)} · ${esc(m.townName)} · ${m.roi}% a year · ${coins(m.price, 1)} a share${m.own ? ` · you hold ${count(m.own, 'share')}` : ''}${m.enabled ? '' : ' · ' + esc(m.why)}</small></div>${bbtn('buy', m.id, 'Buy 5', m.enabled, m.why)}</div>`).join('') || '<p class="muted">No firm has sold shares yet. They do once a country knows joint-stock companies and a firm grows large.</p>';
+  const hiring = b.hiring.map(f => `<div class="pm-pick ${f.enabled ? '' : 'off'}"><div><b>${xl('firm', f.id, f.name)}</b><small>${esc(f.kind)} · ${esc(f.townName)} · ${count(f.staff, 'employee')}${f.enabled ? '' : ' · ' + esc(f.why)}</small></div>${bbtn('work', f.id, `Take a post · ${coins(f.pay)} a year`, f.enabled, f.why)}</div>`).join('') || '<p class="muted">No firm in this country is looking for anyone yet.</p>';
+  const stakes = b.stakes.map(s => `<div class="pm-pick"><div><b>${xl('firm', s.id, s.name)}</b><small>${count(s.shares, 'share')} worth ${coins(s.value)} · ${s.roi}% a year</small></div>${bbtn('sell', s.id, 'Sell 5')}</div>`).join('');
+  const market = b.market.map(m => `<div class="pm-pick ${m.enabled ? '' : 'off'}"><div><b>${xl('firm', m.id, m.name)}</b><small>${esc(m.kind)} · ${esc(m.townName)} · ${m.roi}% a year · ${coins(m.price, 1)} a share${m.own ? ` · you hold ${count(m.own, 'share')}` : ''}${m.enabled ? '' : ' · ' + esc(m.why)}</small></div>${bbtn('buy', m.id, 'Buy 5', m.enabled, m.why)}</div>`).join('') || '<p class="muted">No firm has sold shares yet. They do once a country knows joint-stock companies and a firm grows large.</p>';
   return `<section class="panel"><div class="panel-head"><div><h2>Your career</h2><p>A post in a firm pays a wage every year.</p></div></div><div class="pad">${post}<div class="pm-picks">${b.post ? '' : hiring}</div></div></section>
     <section class="panel"><div class="panel-head"><div><h2>Your firms</h2><p>${b.mine.length} of ${b.limit}. A firm earns every year; you choose its direction.${b.income ? ` Expect about ${coins(b.income)} a year from firms and shares.` : ''}</p></div></div><div class="pad"><div class="pm-picks">${mine}</div></div></section>
     <section class="panel"><div class="panel-head"><div><h2>Found a firm</h2><p>Open one here in ${esc(v.home.name)}. It costs what is listed and earns a share of what the town buys.</p></div></div><div class="pad"><div class="pm-picks">${found || '<p class="muted">Nothing is open to you.</p>'}</div></div></section>

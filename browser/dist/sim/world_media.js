@@ -52,11 +52,11 @@ export function pressYear(world, sim, ctx) {
     const ch = BEAT[kind] ?? 'hearth', k = it.i;
     world.say(it.year, ch, kind, it.headline, it.sub, {score: it.score, text: it.message});
     // a second angle for the biggest stories
-    if (kind === 'war' && it.score >= 90) world.say(it.year, 'ledger', 'war', `Merchants brace for impact as ${it.headline.charAt(0).toLowerCase()}${it.headline.slice(1)}`, 'Insurers raise rates and caravans wait at the border', {score: it.score - 20, text: it.message});
+    if (kind === 'war' && it.score >= 90) world.say(it.year, 'ledger', 'war', `Merchants brace for impact: ${it.headline}`, 'Insurers raise rates and caravans wait at the border', {score: it.score - 20, text: it.message});
     else if (kind === 'politics' && it.score >= 80 && R(sim, 90, k) < 0.7) world.say(it.year, 'whisper', 'politics', `Court insiders weigh in: ${it.headline}`, 'Sources close to the court would not comment', {score: it.score - 25, text: it.message});
-    else if (kind === 'disaster' && it.score >= 78) world.say(it.year, 'hearth', 'disaster', `Neighbouring towns organise relief after ${it.headline.charAt(0).toLowerCase()}${it.headline.slice(1)}`, 'Nearby towns are collecting food and blankets for those who lost homes', {score: it.score - 15, text: it.message});
+    else if (kind === 'disaster' && it.score >= 78) world.say(it.year, 'hearth', 'disaster', `Neighbouring towns organise relief: ${it.headline}`, 'Nearby towns are collecting food and blankets for those who lost homes', {score: it.score - 15, text: it.message});
     else if (kind === 'health' && it.score >= 80) world.say(it.year, 'ledger', 'health', `Prices move in response to outbreak: ${it.headline}`, 'Prices of herbs and linen are already rising', {score: it.score - 22, text: it.message});
-    else if (kind === 'tech' && it.score >= 50 && R(sim, 91, k) < 0.5) world.say(it.year, 'lantern', 'tech', `Scholars weigh the significance of ${it.headline.charAt(0).toLowerCase()}${it.headline.slice(1)}`, 'A public debate is expected at the next meeting of the learned societies', {score: it.score - 10, text: it.message});
+    else if (kind === 'tech' && it.score >= 50 && R(sim, 91, k) < 0.5) world.say(it.year, 'lantern', 'tech', `Scholars weigh the significance: ${it.headline}`, 'A public debate is expected at the next meeting of the learned societies', {score: it.score - 10, text: it.message});
   }
 }
 

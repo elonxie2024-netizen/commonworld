@@ -57,3 +57,6 @@ const P = {
   dna: '<path d="M6 3c0 6 12 6 12 12M6 21c0-6 12-6 12-12M8 6h8M8 18h8M7 12h10"/>'
 };
 export const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
+
+// A name inside a sentence or list that opens what it names (person, settlement, country, firm): plain text, and the lettering changes color on hover.
+export const xl = (type, id, text) => `<span class="xl" role="link" tabindex="0" data-${type}="${id}">${esc(text)}</span>`;

@@ -552,7 +552,7 @@ export class Simulation {
             const migrant = this.rng.choice(adults);
             const family = residents.filter(p => p.lineage === migrant.lineage);
             const journey = launch_migration(this, settlement, target, family);
-            this.record(`${family.length} residents ${journey.size > 0 ? 'set out' : 'moved'} from ${settlement.name} to ${target.name} in ${this.countries.get(settlement.country).name}.`);
+            this.record(`${family.length} residents ${journey?.size > 0 ? 'set out' : 'moved'} from ${settlement.name} to ${target.name} in ${this.countries.get(settlement.country).name}.`);
           }
         } else if (residents.length >= 25 && this.rng.random() < .04) {
           launch_emigration(this, settlement, groups);

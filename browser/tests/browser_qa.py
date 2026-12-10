@@ -24,6 +24,12 @@ with sync_playwright() as p:
     # the press and the businesses (sim mode)
     page.click('[data-tab="business"]'); assert page.locator('.firm').count() >= 2, 'the business page lists firms'
     page.locator('.firm').first.click(); assert page.locator('.firm-card').count() == 1 and page.locator('[data-firm-edit]').count() == 4, 'a firm opens with its history and interventions'
+    lnk = page.locator('.firm-card .xl[data-settlement]').first; before = lnk.evaluate('e => getComputedStyle(e).color'); lnk.hover(); page.wait_for_timeout(250)
+    assert lnk.evaluate('e => getComputedStyle(e).color') != before, 'a name in text changes color when hovered'
+    lnk.click(); page.wait_for_selector('#detail-dialog[open]'); page.keyboard.press('Escape'); page.wait_for_function("!document.querySelector('#detail-dialog').open")
+    fid = page.evaluate('window.__map.snap.world.firms[0].id')
+    page.evaluate("id => { const s = document.createElement('span'); s.className = 'xl'; s.dataset.firm = id; s.id = 'xl-test'; s.textContent = 'x'; document.querySelector('#content').append(s); }", fid); page.click('#xl-test')
+    page.wait_for_selector('#detail-dialog[open] .firm-card'); assert page.locator('#detail-dialog .xl[data-person], #detail-dialog .xl[data-settlement]').count() >= 1, 'a firm opens with links to its people and town'; page.keyboard.press('Escape'); page.evaluate("document.querySelector('#xl-test').remove()")
     page.click('[data-tab="news"]'); assert page.locator('.ch-bar button[data-ch]').count() == 8 and page.locator('.desk').count() == 1, 'the press page has seven channels'
     page.locator('.ch-bar button[data-ch="ledger"]').click(); assert 'Financial Courier' in page.inner_text('.desk'), 'a channel can be picked'
     page.click('[data-tab="overview"]')

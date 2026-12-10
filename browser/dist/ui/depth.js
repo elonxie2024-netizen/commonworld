@@ -2,7 +2,7 @@
 // Every button carries data-depth="<kind>" data-depth-id="<id>"; app.js sends it to the engine and redraws.
 // Everything shown comes from snap.player.depth (built by sim/life_depth.js).
 
-import {coins, count} from '../util.js';
+import {coins, count, xl} from '../util.js';
 const KIND = {friend: 'Friend', spouse: 'Partner', rival: 'Rival', mentee: 'Apprentice'};
 const KIND_COLOR = {friend: '#3b82f6', spouse: '#ec4899', rival: '#be123c', mentee: '#0d9488'};
 
@@ -50,7 +50,7 @@ export function peopleTab(v, h) {
       if (b.kind === 'friend' && adult && b.age >= 18 && !hasSpouse) acts.push(btn('court', b.id, 'Court', !used && b.close >= 55, used ? tend : 'You are not close enough yet.'));
     }
     acts.push(btn('cut', b.id, 'Let go', true, '', 'link'));
-    return `<div class="pm-bond" style="--c:${KIND_COLOR[b.kind]}"><div class="pm-bond-top"><b>${esc(b.name)}</b><span class="tag" style="--c:${KIND_COLOR[b.kind]}">${KIND[b.kind]}</span></div><small>${esc(b.job)}${b.age ? `, ${b.age} years old` : ''}${b.place ? ` · ${esc(b.place)}` : ''}</small>${bar(b.close, b.kind === 'rival' ? 'rival' : '')}<small>${b.close}% ${b.kind === 'rival' ? 'rivalry' : 'close'}</small><div class="pm-bond-acts">${acts.join('')}</div></div>`;
+    return `<div class="pm-bond" style="--c:${KIND_COLOR[b.kind]}"><div class="pm-bond-top"><b>${xl('person', b.id, b.name)}</b><span class="tag" style="--c:${KIND_COLOR[b.kind]}">${KIND[b.kind]}</span></div><small>${esc(b.job)}${b.age ? `, ${b.age} years old` : ''}${b.place ? ` · ${esc(b.place)}` : ''}</small>${bar(b.close, b.kind === 'rival' ? 'rival' : '')}<small>${b.close}% ${b.kind === 'rival' ? 'rivalry' : 'close'}</small><div class="pm-bond-acts">${acts.join('')}</div></div>`;
   };
   const family = (v.parents.length || v.kids.length) ? `<div class="linkrow">${v.parents.length ? '<span>Parents</span>' : ''}${v.parents.map(p => `<button class="chip" data-person="${p.id}"><i></i>${esc(p.name)}${p.alive ? '' : ' †'}</button>`).join('')}${v.kids.length ? '<span>Children</span>' : ''}${v.kids.slice(0, 12).map(k => `<button class="chip" data-person="${k.id}"><i></i>${esc(k.name)} · ${k.age} yrs</button>`).join('')}</div>` : '<p class="muted">No living parents or children.</p>';
   return `<section class="panel"><div class="panel-head"><div><h2>People in your life</h2><p>You can see to one of them each season: friendships fade if you do not.${used ? ' This season you already have.' : ''}</p></div>${btn('meet', null, 'Meet someone new', !used && d.social.room && v.age >= 14, used ? tend : d.social.room ? 'You are too young.' : 'You cannot keep up with any more people.', 'primary')}</div><div class="pad">${d.bonds.length ? `<div class="pm-bonds">${d.bonds.map(card).join('')}</div>` : '<p class="muted">You do not know anyone well yet. Meet someone in your town.</p>'}</div></section>

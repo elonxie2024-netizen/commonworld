@@ -1,5 +1,5 @@
 import { BrowserSimulation } from './bridge.js';
-import { $, $$, esc, num, coins, count, quote, initials, icon, PALETTE, JOBS, JOB_COLORS, CATEGORY_COLORS, CONDITION_COLORS } from './util.js';
+import { $, $$, esc, num, coins, count, xl, quote, initials, icon, PALETTE, JOBS, JOB_COLORS, CATEGORY_COLORS, CONDITION_COLORS } from './util.js';
 import { WorldMap, MODES, TERRAIN, RESOURCES, FEATURES, BUILD_STYLE, HAZARD_STYLE, WONDERS } from './worldmap.js';
 import { headlines } from './news.js';
 import { Console } from './ui/console.js';
@@ -8,7 +8,7 @@ import { Pings } from './ui/pings.js';
 import { unitDialogs, findUnit, UNIT_TYPES } from './ui/units.js';
 import { Editor } from './ui/editor.js';
 import { playerPanel, PlayerMarker, choiceHtml, setTab, setMain } from './ui/player.js';
-import { newsPage, businessPage, front, setChannel, setFirm, setSector } from './ui/world.js';
+import { newsPage, businessPage, front, setChannel, setFirm, setSector, firmDetail } from './ui/world.js';
 
 const SECTIONS = [
   ['overview', 'Overview', 'grid', 'Key numbers, the live world map, and recent events.'],
@@ -462,6 +462,7 @@ const chipLink = (type, item, label) => `<button class="chip" data-${type}="${it
 const dlgHead = (color, avatar, eyebrow, title, tags) => `<header class="dlg-head" style="--c:${color}">${avatar}<div><span class="eyebrow">${eyebrow}</span><h2>${esc(title)}</h2><div class="tags">${tags}</div></div></header>`;
 
 const DIALOGS = {
+  firm(f) { return firmDetail(f, { esc, num, tag, icon, panel }, snap.world); },
   cell(c) {
     const g = snap.geo, k = g.terrain[c.y][c.x], t = TERRAIN[k], ownerId = map.owner[c.y]?.[c.x], owner = ownerId ? idx.countries.get(String(ownerId)) : null;
     const list = map.depositsAt(c.x, c.y), feats = (map.features.get(c.y * g.w + c.x) || '').split('').map(f => FEATURES[f]).filter(Boolean), contested = map.contested.has(c.y * g.w + c.x), soil = Number(g.soil[c.y][c.x]) / 9;
@@ -586,13 +587,14 @@ function showDialog(type, id, mode = 'view') { dialog = { type, id: String(id), 
 function openEditor(target) { if (!target || !snap) return; if (influences.armed) influences.cancel(); showDialog(target.type, target.id, 'edit'); }
 // What the Edit button of an inspector opens: the thing itself, or for a moving party the country it belongs to.
 function editTarget(type, item) { return UNIT_TYPES.includes(type) ? { type: 'country', id: String(item.country) } : { type, id: String(item.id ?? dialog.id) }; }
-function lookup(type, id) { if (type === 'world') return { id: 'world' }; if (UNIT_TYPES.includes(type)) return findUnit(snap, type, id); if (type === 'cell') { const [x, y] = String(id).split(',').map(Number); return snap?.geo && y >= 0 && y < snap.geo.h ? { id: String(id), x, y } : null; } return type === 'person' ? idx.people.get(id) : type === 'settlement' ? idx.settlements.get(id) : type === 'country' ? idx.countries.get(id) : snap.diseases.find(d => d.name === id); }
+function lookup(type, id) { if (type === 'world') return { id: 'world' }; if (UNIT_TYPES.includes(type)) return findUnit(snap, type, id); if (type === 'cell') { const [x, y] = String(id).split(',').map(Number); return snap?.geo && y >= 0 && y < snap.geo.h ? { id: String(id), x, y } : null; } return type === 'firm' ? snap.world?.firms?.find(f => String(f.id) === String(id)) : type === 'person' ? idx.people.get(id) : type === 'settlement' ? idx.settlements.get(id) : type === 'country' ? idx.countries.get(id) : snap.diseases.find(d => d.name === id); }
 function renderDialog() {
   if (!dialog) return;
   const item = lookup(dialog.type, dialog.id);
   if (!item) { dlg().close(); return; }
   const box = $('#detail-content'), top = box.scrollTop, same = box.dataset.key === `${dialog.mode}:${dialog.type}:${dialog.id}`;
   if (dialog.mode === 'edit') box.innerHTML = editor.render(dialog.type, item) + editor.lists();
+  else if (dialog.type === 'firm') box.innerHTML = DIALOGS.firm(item);
   else { const e = editTarget(dialog.type, item); box.innerHTML = `<button class="edit-open" data-edit="${e.type}:${esc(e.id)}" title="Edit (or right-click it anywhere)">${icon('hammer')}<span>Edit</span></button>` + (DIALOGS[dialog.type] || UNITS[dialog.type])(item); }
   const key = `${dialog.mode}:${dialog.type}:${dialog.id}`;
   box.dataset.key = key; box.scrollTop = same ? top : 0;
@@ -974,7 +976,7 @@ document.addEventListener('click', e => {
   if ((el = t.closest('[data-ch]'))) { setChannel(el.dataset.ch); render(true); return; }
   if ((el = t.closest('[data-sector]'))) { setSector(el.dataset.sector); render(true); return; }
   if ((el = t.closest('[data-firm-edit]'))) { const [fid, what] = el.dataset.firmEdit.split(':'); firmEditUI(fid, what); return; }
-  if ((el = t.closest('[data-firm]'))) { setFirm(Number(el.dataset.firm)); render(true); return; }
+  if ((el = t.closest('[data-firm]:not(.xl)'))) { setFirm(Number(el.dataset.firm)); render(true); return; }
   if ((el = t.closest('[data-biz]'))) { const go = () => bizUI(el.dataset.biz, el.dataset.bizId ?? null, el.dataset.bizArg ?? null); if (el.dataset.bizAsk) ask(el.dataset.bizAsk).then(ok => ok && go()); else go(); return; }
   if ((el = t.closest('[data-depth]'))) { depthUI(el.dataset.depth, el.dataset.depthId ?? null); return; }
   if ((el = t.closest('[data-pm-tab]'))) { setTab(el.dataset.pmTab); render(true); return; }
@@ -1000,13 +1002,13 @@ document.addEventListener('click', e => {
   if ((el = t.closest('[data-tech-only]'))) { view.techOnly = view.techOnly === el.dataset.techOnly ? '' : el.dataset.techOnly; $$('[data-tech-only]').forEach(b => b.classList.toggle('on', b.dataset.techOnly === view.techOnly)); applyTechFilter(); return; }
   if ((el = t.closest('[data-event-cat]'))) { view.eventCat = el.dataset.eventCat; $$('[data-event-cat]').forEach(b => b.classList.toggle('on', b === el)); renderResults(); return; }
   if ((el = t.closest('[data-page]'))) { view.page += el.dataset.page === 'next' ? 1 : -1; renderResults(); $('#content').scrollIntoView({ block: 'start' }); return; }
-  for (const type of ['person', 'settlement', 'country', 'disease']) if ((el = t.closest(`[data-${type}]`))) { showDialog(type, el.dataset[type]); return; }
+  for (const type of ['person', 'settlement', 'country', 'disease', 'firm']) if ((el = t.closest(`[data-${type}]`))) { if (type === 'firm' && !el.classList.contains('xl')) continue; showDialog(type, el.dataset[type]); return; }
   if ((el = t.closest('[data-copy]'))) { navigator.clipboard?.writeText($('#report-text').textContent); toast('Copied to clipboard.'); return; }
   if (t.closest('.close')) { t.closest('dialog').close(); return; }
   if (t.tagName === 'DIALOG' && t.id !== 'choice-dialog') t.close();
 });
 document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-person],[role=button][data-settlement],[role=button][data-country],[role=button][data-disease]')) { e.preventDefault(); e.target.click(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-person],[role=button][data-settlement],[role=button][data-country],[role=button][data-disease],[role=link][data-person],[role=link][data-settlement],[role=link][data-country],[role=link][data-firm]')) { e.preventDefault(); e.target.click(); return; }
   if (e.key === 'Enter' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && snap && !e.target.closest('input,textarea,select,button,a,dialog,[role=button]')) { e.preventDefault(); runYears(1); return; }
   if (e.key === 'Escape' && influences.armed && !$('dialog[open]')) { influences.cancel(); }
 });
