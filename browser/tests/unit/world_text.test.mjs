@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Engine} from '../../dist/engine-api.js';
+import {BALLAD_KINDS} from '../../dist/sim/world_text.js';
+
+const worlds = [[42, 80], [7, 70]].map(([seed, years]) => { const g = new Engine(); g.create({population: 1500, seed}); g.step(years); return g; });
+const bad = /undefined|NaN|\[object|\{[A-Za-z]\}|null/;
+
+test('every story in the world can be read, with real paragraphs and no stray template marks', () => {
+  let n = 0, ballads = 0;
+  for (const g of worlds) for (const s of g.snapshot().world.stories) {
+    const r = g.readStory(s.id); n++;
+    assert.ok(r && r.title === s.head, `story ${s.id} reads`);
+    assert.ok(r.paragraphs.length >= 3, `${s.kind}: at least three paragraphs (${r.paragraphs.length})`);
+    for (const p of r.paragraphs) assert.ok(p.length > 20 && !bad.test(p), `${s.kind}: clean paragraph: ${p}`);
+    assert.ok(r.glance.length >= 1 && r.byline && r.dateline && r.kicker);
+    for (const [k, v] of r.glance) assert.ok(!bad.test(`${k}${v}`), `${s.kind}: clean glance`);
+    if (r.ballad) { ballads++; assert.equal(r.ballad.stanzas.length, 3); for (const st of r.ballad.stanzas) for (const line of [...st.verse, ...st.refrain]) assert.ok(line.length > 8 && !bad.test(line), `clean ballad line: ${line}`); assert.ok(!bad.test(r.ballad.title) && !bad.test(r.ballad.subtitle)); }
+  }
+  assert.ok(n > 100 && ballads > 10, `${n} stories, ${ballads} ballads`);
+});
+
+test('the same story always reads the same, and a reading changes nothing in the world', () => {
+  const g = worlds[0], s = g.snapshot().world.stories.find(x => x.kind === 'war') ?? g.snapshot().world.stories[0];
+  const before = JSON.stringify(g.sim.rng.getstate?.() ?? 0), a = JSON.stringify(g.readStory(s.id)), b = JSON.stringify(g.readStory(s.id));
+  assert.equal(a, b); assert.equal(JSON.stringify(g.sim.rng.getstate?.() ?? 0), before, 'reading draws no random numbers');
+  assert.equal(g.readStory(999999), null);
+});
+
+test('the events that earn a ballad get one, and the kinds are listed', () => {
+  assert.ok(BALLAD_KINDS.includes('conquest') && BALLAD_KINDS.includes('plague'));
+  const kinds = new Set(); for (const g of worlds) for (const s of g.snapshot().world.stories) { const r = g.readStory(s.id); if (r.ballad) kinds.add(s.kind); }
+  assert.ok(kinds.has('war') && kinds.has('disaster') && kinds.has('health'), [...kinds].join(','));
+});

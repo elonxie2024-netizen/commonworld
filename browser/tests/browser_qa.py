@@ -31,6 +31,8 @@ with sync_playwright() as p:
     page.evaluate("id => { const s = document.createElement('span'); s.className = 'xl'; s.dataset.firm = id; s.id = 'xl-test'; s.textContent = 'x'; document.querySelector('#content').append(s); }", fid); page.click('#xl-test')
     page.wait_for_selector('#detail-dialog[open] .firm-card'); assert page.locator('#detail-dialog .xl[data-person], #detail-dialog .xl[data-settlement]').count() >= 1, 'a firm opens with links to its people and town'; page.keyboard.press('Escape'); page.evaluate("document.querySelector('#xl-test').remove()")
     page.click('[data-tab="news"]'); assert page.locator('.ch-bar button[data-ch]').count() == 8 and page.locator('.desk').count() == 1, 'the press page has seven channels'
+    page.click('[data-years="10"]'); idle(); page.click('[data-tab="news"]'); page.locator('.story .xl[data-story]').first.click(); page.wait_for_selector('#detail-dialog[open] .read-body p'); assert page.locator('#detail-dialog .read-body p').count() >= 3 and page.locator('#detail-dialog .read-glance').count() == 1, 'a headline opens a full article'
+    page.keyboard.press('Escape'); page.wait_for_function("!document.querySelector('#detail-dialog').open")
     page.locator('.ch-bar button[data-ch="ledger"]').click(); assert 'Financial Courier' in page.inner_text('.desk'), 'a channel can be picked'
     page.click('[data-tab="overview"]')
     assert page.locator('[data-tab="workshop"]').count() == 0 and page.locator('[data-influence]').count() == 4, 'influence bar replaces the workshop'

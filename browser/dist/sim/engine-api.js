@@ -17,6 +17,7 @@ import {detect, resolveChoice} from './life_events.js';
 import {succeed} from './life_succession.js';
 import {World, worldOf} from './world.js';
 import {titleFor} from './life_trades.js';
+import {readStory} from './world_text.js';
 import {bizAct} from './world_firms.js';
 import {observers} from './warfare.js';
 import {Simulation, Person, Settlement, Sickness, Lineage, Country, NameGenerator} from './civsim.js';
@@ -275,6 +276,8 @@ export class Engine {
   }
 
   /** A person's story, stitched together now from their milestone tags and the archive. */
+  /** The full article behind a headline, and a ballad when the event earned one. */
+  readStory(id) { return readStory(worldOf(this.life ??= new Life()), this.sim, id); }
   lifeStory(id) { return (this.life ??= new Life()).story(this.sim, Number(id)); }
 
   // The life layer rides along as one extra field at the end of the save text.

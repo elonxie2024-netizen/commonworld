@@ -23,7 +23,7 @@ export function front(world, limit = 7) {
     seen.add(s.id); perCh.set(s.ch, (perCh.get(s.ch) ?? 0) + 1); out.push(s);
     if (out.length >= limit) break;
   }
-  return out.map(s => { const c = chOf(world, s.ch); return {tag: c.short.toUpperCase(), color: c.color, score: s.score, headline: s.head, sub: s.sub, year: s.year, message: s.text || `${s.head}\n${s.sub}\n\nReported by ${c.name} (${c.slogan.toLowerCase()}).`}; });
+  return out.map(s => { const c = chOf(world, s.ch); return {id: s.id, tag: c.short.toUpperCase(), color: c.color, score: s.score, headline: s.head, sub: s.sub, year: s.year, message: s.text || `${s.head}\n${s.sub}\n\nReported by ${c.name} (${c.slogan.toLowerCase()}).`}; });
 }
 
 const filterBar = (w, esc) => `<div class="ch-bar"><button class="${channel === 'all' ? 'on' : ''}" data-ch="all">All papers</button>${w.channels.map(c => `<button class="${channel === c.id ? 'on' : ''}" data-ch="${c.id}" style="--c:${c.color}" title="${esc(c.slogan)}">${esc(c.short)}</button>`).join('')}</div>`;
@@ -31,7 +31,7 @@ const filterBar = (w, esc) => `<div class="ch-bar"><button class="${channel === 
 function storyRow(s, w, h, near = null) {
   const {esc} = h, c = chOf(w, s.ch);
   const here = near && s.town === near.town && s.act === 'attend' && near.year - s.year <= 1 ? `<button class="soft" data-biz="attend" data-biz-id="${s.id}">Go</button>` : '';
-  return `<article class="story ${near && s.town === near.town ? 'near' : ''}" style="--c:${c.color}"><div class="story-top"><span class="ch" style="--c:${c.color}">${esc(c.name)}</span><time>Year ${s.year}</time>${near && s.town === near.town ? '<span class="tag" style="--c:#0d9488">Your town</span>' : ''}</div><h3>${esc(s.head)}</h3>${s.sub ? `<p>${esc(s.sub)}</p>` : ''}${here ? `<div class="story-act">${here}</div>` : ''}</article>`;
+  return `<article class="story ${near && s.town === near.town ? 'near' : ''}" style="--c:${c.color}"><div class="story-top"><span class="ch" style="--c:${c.color}">${esc(c.name)}</span><time>Year ${s.year}</time>${near && s.town === near.town ? '<span class="tag" style="--c:#0d9488">Your town</span>' : ''}</div><h3>${xl('story', s.id, s.head)}</h3>${s.sub ? `<p>${esc(s.sub)}</p>` : ''}${here ? `<div class="story-act">${here}</div>` : ''}</article>`;
 }
 
 function cultureSide(w, h) {
@@ -116,5 +116,5 @@ export function feed(w, h, {town = null, limit = 6, only = false} = {}) {
   let pool = w.stories.slice(); if (only) pool = pool.filter(s => s.town === town);
   pool.sort((a, b) => b.year - a.year || (b.town === town) - (a.town === town) || b.score - a.score);
   if (!pool.length) return '<p class="muted">Nothing has been reported from here yet.</p>';
-  return `<div class="feed">${pool.slice(0, limit).map(s => { const c = chOf(w, s.ch); return `<article class="feed-row" style="--c:${c.color}"><span class="ch">${esc(c.short)}</span><div><b>${esc(s.head)}</b><small>Year ${s.year} · ${esc(c.name)}${s.town === town && !only ? ' · your town' : ''}</small></div></article>`; }).join('')}</div>`;
+  return `<div class="feed">${pool.slice(0, limit).map(s => { const c = chOf(w, s.ch); return `<article class="feed-row" style="--c:${c.color}"><span class="ch">${esc(c.short)}</span><div><b>${xl('story', s.id, s.head)}</b><small>Year ${s.year} · ${esc(c.name)}${s.town === town && !only ? ' · your town' : ''}</small></div></article>`; }).join('')}</div>`;
 }

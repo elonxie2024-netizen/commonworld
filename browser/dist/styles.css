@@ -993,3 +993,9 @@ dialog.ask{width:min(420px,calc(100vw - 24px));padding:26px}.ask-body p{margin:0
 .xl:hover,.xl:focus-visible{color:var(--brand,#5b5bf0)}
 .xl:focus-visible{outline:2px solid var(--brand,#5b5bf0);outline-offset:2px}
 .panel .xl:hover,.panel .xl:focus-visible,.dlg-body .xl:hover,.dlg-body .xl:focus-visible{color:var(--brand,#5b5bf0)}
+
+/* Reading a story */
+.story-dlg{padding:26px 30px}.read-head{border-left:4px solid var(--c,#5b5bf0);padding-left:14px;margin-bottom:14px}.read-head h2{margin:4px 0 4px;font-size:24px;line-height:1.2}
+.read-body p{font-size:16px;line-height:1.65;margin:0 0 14px;max-width:62ch}
+.read-glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 16px;margin:16px 0;padding:12px 14px;background:var(--soft,#eef0fb);border-radius:12px}.read-glance dt{font-size:12px;color:var(--muted,#6b7090)}.read-glance dd{margin:0;font-weight:600}
+.read-links{margin:14px 0}.read-ballad{margin-top:18px;padding:12px 16px;border:1px solid var(--line,#e4e6f4);border-radius:12px}.read-ballad summary{cursor:pointer}.read-ballad .stanza p{margin:10px 0;line-height:1.55}.read-ballad .refrain{padding-left:18px;font-style:italic;color:var(--muted,#6b7090)}

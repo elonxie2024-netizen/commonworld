@@ -462,6 +462,7 @@ const chipLink = (type, item, label) => `<button class="chip" data-${type}="${it
 const dlgHead = (color, avatar, eyebrow, title, tags) => `<header class="dlg-head" style="--c:${color}">${avatar}<div><span class="eyebrow">${eyebrow}</span><h2>${esc(title)}</h2><div class="tags">${tags}</div></div></header>`;
 
 const DIALOGS = {
+  story(s) { return `<div class="dlg-body story-dlg"><div class="story-read" data-story-id="${s.id}"><p class="muted">Reading…</p></div></div>`; },
   firm(f) { return firmDetail(f, { esc, num, tag, icon, panel }, snap.world); },
   cell(c) {
     const g = snap.geo, k = g.terrain[c.y][c.x], t = TERRAIN[k], ownerId = map.owner[c.y]?.[c.x], owner = ownerId ? idx.countries.get(String(ownerId)) : null;
@@ -587,18 +588,19 @@ function showDialog(type, id, mode = 'view') { dialog = { type, id: String(id), 
 function openEditor(target) { if (!target || !snap) return; if (influences.armed) influences.cancel(); showDialog(target.type, target.id, 'edit'); }
 // What the Edit button of an inspector opens: the thing itself, or for a moving party the country it belongs to.
 function editTarget(type, item) { return UNIT_TYPES.includes(type) ? { type: 'country', id: String(item.country) } : { type, id: String(item.id ?? dialog.id) }; }
-function lookup(type, id) { if (type === 'world') return { id: 'world' }; if (UNIT_TYPES.includes(type)) return findUnit(snap, type, id); if (type === 'cell') { const [x, y] = String(id).split(',').map(Number); return snap?.geo && y >= 0 && y < snap.geo.h ? { id: String(id), x, y } : null; } return type === 'firm' ? snap.world?.firms?.find(f => String(f.id) === String(id)) : type === 'person' ? idx.people.get(id) : type === 'settlement' ? idx.settlements.get(id) : type === 'country' ? idx.countries.get(id) : snap.diseases.find(d => d.name === id); }
+function lookup(type, id) { if (type === 'world') return { id: 'world' }; if (UNIT_TYPES.includes(type)) return findUnit(snap, type, id); if (type === 'cell') { const [x, y] = String(id).split(',').map(Number); return snap?.geo && y >= 0 && y < snap.geo.h ? { id: String(id), x, y } : null; } return type === 'story' ? snap.world?.stories?.find(s => String(s.id) === String(id)) : type === 'firm' ? snap.world?.firms?.find(f => String(f.id) === String(id)) : type === 'person' ? idx.people.get(id) : type === 'settlement' ? idx.settlements.get(id) : type === 'country' ? idx.countries.get(id) : snap.diseases.find(d => d.name === id); }
 function renderDialog() {
   if (!dialog) return;
   const item = lookup(dialog.type, dialog.id);
   if (!item) { dlg().close(); return; }
   const box = $('#detail-content'), top = box.scrollTop, same = box.dataset.key === `${dialog.mode}:${dialog.type}:${dialog.id}`;
   if (dialog.mode === 'edit') box.innerHTML = editor.render(dialog.type, item) + editor.lists();
-  else if (dialog.type === 'firm') box.innerHTML = DIALOGS.firm(item);
+  else if (dialog.type === 'firm' || dialog.type === 'story') box.innerHTML = DIALOGS[dialog.type](item);
   else { const e = editTarget(dialog.type, item); box.innerHTML = `<button class="edit-open" data-edit="${e.type}:${esc(e.id)}" title="Edit (or right-click it anywhere)">${icon('hammer')}<span>Edit</span></button>` + (DIALOGS[dialog.type] || UNITS[dialog.type])(item); }
   const key = `${dialog.mode}:${dialog.type}:${dialog.id}`;
   box.dataset.key = key; box.scrollTop = same ? top : 0;
   if (dialog.mode !== 'edit' && dialog.type === 'person') fillStory();
+  if (dialog.mode !== 'edit' && dialog.type === 'story') fillRead();
 }
 // A person's story is stitched together in the worker only when their panel is open, then kept until the world changes.
 let storyCache = new Map();
@@ -607,6 +609,19 @@ function storyHtml(s) {
   const st = s.standing, n = s.now;
   const now = n ? `<p class="life-now">Now ${esc(n.job)}${n.role ? `, ${esc(n.role)}` : ''} in ${esc(n.settlement)}, ${esc(n.country)} · ${coins(n.wealth)} · ${Math.round(n.fame)} fame${n.overlay ? ' <em>(in their own story: the world has not caught up)</em>' : ''}</p>` : '';
   return `<p class="life-summary">${tag(`${st.rank} · ${st.score}`, '#8b5cf6')} ${esc(s.summary)}</p>${now}<ol class="life-lines">${s.lines.map(l => `<li><b>Year ${l.year}</b><span>${esc(l.text)}</span></li>`).join('')}</ol>`;
+}
+// A story's article is written in the worker when its panel opens, then kept until the world moves on.
+let readCache = new Map();
+const readHtml = r => !r ? '<p class="muted">This story can no longer be found.</p>' : `<header class="read-head" style="--c:${r.color}"><span class="eyebrow">${esc(r.kicker.toUpperCase())}</span><h2>${esc(r.title)}</h2><p class="muted">${esc(r.byline)} · ${esc(r.dateline)}</p></header>
+  <div class="read-body">${r.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+  ${r.glance.length ? `<dl class="read-glance">${r.glance.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+  ${r.links.length ? `<p class="read-links"><span class="muted">In this story:</span> ${r.links.map(l => xl(l.type, l.id, l.text)).join(' · ')}</p>` : ''}
+  ${r.ballad ? `<details class="read-ballad"><summary>A ballad about this: <b>${esc(r.ballad.title)}</b></summary><p class="muted">${esc(r.ballad.subtitle)}</p>${r.ballad.stanzas.map((st, i) => `<div class="stanza"><p>${st.verse.map(esc).join('<br>')}</p>${i === 0 || i === r.ballad.stanzas.length - 1 ? `<p class="refrain">${st.refrain.map(esc).join('<br>')}</p>` : ''}</div>`).join('')}</details>` : ''}`;
+async function fillRead() {
+  const el = $('#detail-content .story-read'); if (!el || !snap) return;
+  const id = el.dataset.storyId, key = `${snap.year}|${id}`, paint = r => { if (el.isConnected && el.dataset.storyId === id) el.innerHTML = readHtml(r); };
+  if (readCache.has(key)) { paint(readCache.get(key)); return; }
+  try { const r = await sim.readStory(id); readCache.set(key, r); paint(r); } catch { paint(null); }
 }
 async function fillStory() {
   const el = $('#detail-content .life-story'); if (!el || !snap) return;
@@ -991,7 +1006,7 @@ document.addEventListener('click', e => {
   if ((el = t.closest('[data-ping]'))) { const p = pings.find(el.dataset.ping); if (p) jumpPing(p); return; }
   if ((el = t.closest('[data-influence-go]'))) { const [kind, id] = el.dataset.influenceGo.split(':'); influenceGo(kind, id); return; }
   if ((el = t.closest('[data-map-view]'))) { mapView = el.dataset.mapView; map.setView(mapView); render(true); return; }
-  if ((el = t.closest('[data-news]'))) { const item = newsItems[Number(el.dataset.news)]; if (item) openReport(`${item.tag} · Year ${item.year}`, `${item.headline}${item.sub ? '\n' + item.sub : ''}${item.message ? '\n\n' + item.message : ''}`); return; }
+  if ((el = t.closest('[data-news]'))) { const item = newsItems[Number(el.dataset.news)]; if (item?.id != null) { showDialog('story', item.id); return; } if (item) openReport(`${item.tag} · Year ${item.year}`, `${item.headline}${item.sub ? '\n' + item.sub : ''}${item.message ? '\n\n' + item.message : ''}`); return; }
   if ((el = t.closest('[data-focus-settlement]'))) { focusMap(() => { const s = idx.settlements.get(el.dataset.focusSettlement); return s && s.gx != null ? cellXY(s) : null; }); return; }
   if ((el = t.closest('[data-focus-exp]'))) { focusMap(() => { const e = snap.expeditions.find(x => String(x.id) === el.dataset.focusExp); return e ? [(e.path[e.index][0] + 0.5) * 1000 / snap.geo.w, (e.path[e.index][1] + 0.5) * 600 / snap.geo.h] : null; }); return; }
   if ((el = t.closest('[data-focus-army]'))) { focusMap(() => { const a = snap.armies.find(x => String(x.id) === el.dataset.focusArmy); return a ? [(a.path[a.index][0] + 0.5) * 1000 / snap.geo.w, (a.path[a.index][1] + 0.5) * 600 / snap.geo.h] : null; }); return; }
@@ -1002,13 +1017,13 @@ document.addEventListener('click', e => {
   if ((el = t.closest('[data-tech-only]'))) { view.techOnly = view.techOnly === el.dataset.techOnly ? '' : el.dataset.techOnly; $$('[data-tech-only]').forEach(b => b.classList.toggle('on', b.dataset.techOnly === view.techOnly)); applyTechFilter(); return; }
   if ((el = t.closest('[data-event-cat]'))) { view.eventCat = el.dataset.eventCat; $$('[data-event-cat]').forEach(b => b.classList.toggle('on', b === el)); renderResults(); return; }
   if ((el = t.closest('[data-page]'))) { view.page += el.dataset.page === 'next' ? 1 : -1; renderResults(); $('#content').scrollIntoView({ block: 'start' }); return; }
-  for (const type of ['person', 'settlement', 'country', 'disease', 'firm']) if ((el = t.closest(`[data-${type}]`))) { if (type === 'firm' && !el.classList.contains('xl')) continue; showDialog(type, el.dataset[type]); return; }
+  for (const type of ['person', 'settlement', 'country', 'disease', 'firm', 'story']) if ((el = t.closest(`[data-${type}]`))) { if ((type === 'firm' || type === 'story') && !el.classList.contains('xl')) continue; showDialog(type, el.dataset[type]); return; }
   if ((el = t.closest('[data-copy]'))) { navigator.clipboard?.writeText($('#report-text').textContent); toast('Copied to clipboard.'); return; }
   if (t.closest('.close')) { t.closest('dialog').close(); return; }
   if (t.tagName === 'DIALOG' && t.id !== 'choice-dialog') t.close();
 });
 document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-person],[role=button][data-settlement],[role=button][data-country],[role=button][data-disease],[role=link][data-person],[role=link][data-settlement],[role=link][data-country],[role=link][data-firm]')) { e.preventDefault(); e.target.click(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-person],[role=button][data-settlement],[role=button][data-country],[role=button][data-disease],[role=link][data-person],[role=link][data-settlement],[role=link][data-country],[role=link][data-firm],[role=link][data-story]')) { e.preventDefault(); e.target.click(); return; }
   if (e.key === 'Enter' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && snap && !e.target.closest('input,textarea,select,button,a,dialog,[role=button]')) { e.preventDefault(); runYears(1); return; }
   if (e.key === 'Escape' && influences.armed && !$('dialog[open]')) { influences.cancel(); }
 });
