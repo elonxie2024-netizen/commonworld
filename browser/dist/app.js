@@ -1,5 +1,5 @@
 import { BrowserSimulation } from './bridge.js';
-import { $, $$, esc, num, coins, count, xl, quote, initials, icon, PALETTE, JOBS, JOB_COLORS, CATEGORY_COLORS, CONDITION_COLORS } from './util.js';
+import { $, $$, esc, num, coins, count, xl, quote, initials, icon, PALETTE, JOBS, OCCUPATIONS, JOB_COLORS, CATEGORY_COLORS, CONDITION_COLORS } from './util.js';
 import { WorldMap, MODES, TERRAIN, RESOURCES, FEATURES, BUILD_STYLE, HAZARD_STYLE, WONDERS } from './worldmap.js';
 import { headlines } from './news.js';
 import { Console } from './ui/console.js';
@@ -336,7 +336,7 @@ const VIEWS = {
   },
 
   settlements() { return `<div class="toolbar">${searchBox('Search settlements by name…')}${select('f-country', 'country', countryOptions(), view.country)}${select('f-sort', 'sort', [['pop', 'Largest first'], ['name', 'Name A–Z']], view.sort === 'name' ? 'name' : 'pop')}<span class="count" id="count"></span></div><div id="results"></div>`; },
-  people() { return `<div class="toolbar">${searchBox('Search by name, job, or place…')}${select('f-country', 'country', countryOptions(), view.country)}${select('f-job', 'job', [['', 'Any occupation'], ...JOBS.map(j => [j, cap(j)])], view.job)}${select('f-status', 'status', [['living', 'Living'], ['dead', 'Deceased'], ['all', 'Everyone']], view.status)}${select('f-sort', 'sort', [['fame', 'Most famous'], ['wealth', 'Wealthiest'], ['age', 'Oldest'], ['name', 'Name A–Z']], ['fame', 'wealth', 'age', 'name'].includes(view.sort) ? view.sort : 'fame')}<label class="check"><input type="checkbox" data-filter="infected" ${view.infected ? 'checked' : ''}> Infected only</label><span class="count" id="count"></span></div><div id="results"></div>`; },
+  people() { return `<div class="toolbar">${searchBox('Search by name, job, or place…')}${select('f-country', 'country', countryOptions(), view.country)}${select('f-job', 'job', [['', 'Any occupation'], ...OCCUPATIONS.map(j => [j, cap(j)])], view.job)}${select('f-status', 'status', [['living', 'Living'], ['dead', 'Deceased'], ['all', 'Everyone']], view.status)}${select('f-sort', 'sort', [['fame', 'Most famous'], ['wealth', 'Wealthiest'], ['age', 'Oldest'], ['name', 'Name A–Z']], ['fame', 'wealth', 'age', 'name'].includes(view.sort) ? view.sort : 'fame')}<label class="check"><input type="checkbox" data-filter="infected" ${view.infected ? 'checked' : ''}> Infected only</label><span class="count" id="count"></span></div><div id="results"></div>`; },
 
   demographics() {
     const list = idx.living.filter(p => !view.country || String(p.country) === view.country), n = list.length || 1;
@@ -344,7 +344,7 @@ const VIEWS = {
     const cols = activeCountries().filter(c => !view.country || String(c.id) === view.country);
     const ageData = bins.map(([a, b, l]) => { const inBin = list.filter(p => p.age >= a && p.age <= b); return { l, total: inBin.length, parts: cols.map(c => ({ c, n: inBin.filter(p => p.country === c.id).length })) }; });
     const ageMax = Math.max(1, ...ageData.map(d => d.total));
-    const jobs = JOBS.map(j => [j, list.filter(p => p.job === j).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+    const jobs = OCCUPATIONS.map(j => [j, list.filter(p => (p.title || p.job) === j).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
     const wealthBins = [[0, 10], [10, 25], [25, 50], [50, 100], [100, 250], [250, Infinity]].map(([a, b]) => [b === Infinity ? `${a}+` : `${a}–${b}`, list.filter(p => (p.wealth || 0) >= a && (p.wealth || 0) < b).length]);
     const wMax = Math.max(1, ...wealthBins.map(x => x[1])), jMax = Math.max(1, ...jobs.map(x => x[1]));
     const avg = f => list.reduce((s, p) => s + (f(p) || 0), 0) / n;
@@ -436,7 +436,7 @@ const RESULTS = {
   },
   people() {
     const q = view.search.trim().toLowerCase().replace(/^#/, '');
-    let list = snap.people.filter(p => (view.status === 'all' || (view.status === 'living') === (p.alive !== false)) && (!view.country || String(p.country) === view.country) && (!view.job || p.job === view.job) && (!view.infected || p.infection) && (!q || String(p.id) === q || `${p.name} ${p.job} ${p.title} ${p.role} ${p.settlementName}`.toLowerCase().includes(q)));
+    let list = snap.people.filter(p => (view.status === 'all' || (view.status === 'living') === (p.alive !== false)) && (!view.country || String(p.country) === view.country) && (!view.job || (p.title || p.job) === view.job) && (!view.infected || p.infection) && (!q || String(p.id) === q || `${p.name} ${p.job} ${p.title} ${p.role} ${p.settlementName}`.toLowerCase().includes(q)));
     const sorters = { fame: (a, b) => (b.fame || 0) - (a.fame || 0), wealth: (a, b) => (b.wealth || 0) - (a.wealth || 0), age: (a, b) => b.age - a.age, name: (a, b) => a.name.localeCompare(b.name) };
     list = list.sort(sorters[view.sort] || sorters.fame);
     setCount(`${num(list.length)} people`);

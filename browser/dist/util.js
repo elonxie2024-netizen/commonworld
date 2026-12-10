@@ -17,7 +17,9 @@ export const rnd = seed => { let t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ 
 
 export const PALETTE = ['#14b8a6', '#f97316', '#8b5cf6', '#3b82f6', '#eab308', '#ec4899', '#22c55e', '#ef4444', '#06b6d4', '#a855f7', '#84cc16', '#f43f5e', '#0ea5e9', '#d946ef', '#10b981', '#fb923c'];
 export const JOBS = ['farmer', 'laborer', 'artisan', 'merchant', 'healer', 'teacher', 'scientist', 'scholar', 'performer', 'soldier', 'politician', 'child'];
-export const JOB_COLORS = { farmer: '#84cc16', laborer: '#94a3b8', artisan: '#f59e0b', merchant: '#eab308', healer: '#10b981', teacher: '#3b82f6', scientist: '#06b6d4', scholar: '#8b5cf6', performer: '#ec4899', soldier: '#ef4444', politician: '#a855f7', child: '#7dd3fc', resident: '#cbd5e1' };
+// Every occupation a person can be called, the simulation's jobs and the lines of work built on them (see sim/life_trades.js).
+export const OCCUPATIONS = [...JOBS.slice(0, -1), 'businessman', 'banker', 'shopkeeper', 'investor', 'ship captain', 'engineer', 'journalist', 'lawyer', 'landowner', 'child'];
+export const JOB_COLORS = { farmer: '#84cc16', laborer: '#94a3b8', artisan: '#f59e0b', merchant: '#eab308', healer: '#10b981', teacher: '#3b82f6', scientist: '#06b6d4', scholar: '#8b5cf6', performer: '#ec4899', soldier: '#ef4444', politician: '#a855f7', child: '#7dd3fc', businessman: '#d97706', banker: '#a16207', shopkeeper: '#fbbf24', investor: '#ca8a04', 'ship captain': '#0ea5e9', engineer: '#f97316', journalist: '#6366f1', lawyer: '#7c3aed', landowner: '#65a30d', resident: '#cbd5e1' };
 export const CATEGORY_COLORS = { war: '#ef4444', sickness: '#ec4899', disease: '#ec4899', discovery: '#f59e0b', discoveries: '#f59e0b', political: '#6366f1', creative: '#8b5cf6', disaster: '#f97316', population: '#10b981', lineage: '#14b8a6', world: '#64748b' };
 export const CONDITION_COLORS = { Famine: '#ef4444', Drought: '#f97316', Panic: '#eab308', Disease: '#ec4899', War: '#dc2626' };
 
