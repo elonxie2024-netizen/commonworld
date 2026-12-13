@@ -42,3 +42,16 @@ test('a premiered ballad opens with the work itself, not only the news about it'
   }
   assert.ok(found > 0, 'no premiered ballad found in the test worlds');
 });
+
+test('technological advances are printed as science papers in the Scientific Observer, with full articles', () => {
+  let papers = 0, eras = 0;
+  for (const g of worlds) for (const s of g.snapshot().world.stories) {
+    if (s.kind !== 'tech') continue;
+    assert.equal(s.ch, 'sage', s.head);
+    const r = g.readStory(s.id); assert.ok(r.paragraphs.length >= 4 && r.glance.length >= 3, s.head);
+    assert.ok(!bad.test(r.paragraphs.join(' ')), s.head);
+    if (/publishes a paper|reports on bringing/.test(s.head)) papers++; else if (/enters the/.test(s.head)) eras++;
+  }
+  assert.ok(papers > 0, 'no science paper was printed');
+  console.log('papers', papers, 'eras', eras);
+});

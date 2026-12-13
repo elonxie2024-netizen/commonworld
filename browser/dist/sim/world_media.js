@@ -35,17 +35,34 @@ const SCHOOLS = {
 };
 const KINDS = {art: 'an art society', thought: 'a society for ideas', faith: 'a religious movement', music: 'a music society'};
 
+/** A technological advance, as the science paper that would announce it. */
+function paperOf(message, year) {
+  let m;
+  if ((m = message.match(/^(.+?) (developed|introduced) (.+?) in (.+?)(?:, bringing (.+?)\.|; (.+?) Its benefits now persist\.)$/))) {
+    const who = m[1].replace(/ of .+$/, ''), what = m[3], where = m[4], gain = m[5] ?? m[6] ?? '', made = m[2] === 'developed';
+    return {year, message, score: made ? 70 : 61,
+      head: made ? `${who} publishes a paper on ${what}` : `${who} reports on bringing ${what} to ${where}`,
+      sub: made ? `A new advance for ${where}${gain ? `: ${gain.replace(/\.$/, '')}` : ''}.` : `Already in use elsewhere; ${where} adopts it${gain ? `, ${gain.replace(/\.$/, '')}` : ''}.`};
+  }
+  if ((m = message.match(/^(.+?) entered the (.+?)\.$/))) return {year, message, score: 80, head: `${m[1]} enters the ${m[2]}`, sub: 'Scholars date the change from the discoveries of recent decades.'};
+  return null;
+}
+
 /** The year's sim events that deserve the front page, each given to the channel that covers its beat (plus a second angle on the biggest). */
 export function pressYear(world, sim, ctx) {
   const hist = sim.history ?? [], cats = sim.history_categories ?? [];
   if (hist.length < world.seen) world.seen = 0;
-  const fresh = [];
+  const fresh = [], papers = [];
   for (let i = world.seen; i < hist.length; i++) {
     const [year, raw] = hist[i], message = ctx.render(raw);
+    if (cats[i] === 'discovery') { const p = paperOf(message, year); if (p) papers.push({...p, i}); continue; } // every technological advance becomes a paper
     const it = classify({message, category: cats[i] || 'world'});
     if (it && it.score >= 60) fresh.push({...it, year, message, i});
   }
   world.seen = hist.length;
+  // the three most important advances of the year are printed in the Scientific Observer, whatever else is happening
+  papers.sort((a, b) => b.score - a.score || a.i - b.i);
+  for (const p of papers.slice(0, 3)) world.say(p.year, 'sage', 'tech', p.head, p.sub, {score: p.score, text: p.message});
   fresh.sort((a, b) => b.score - a.score || a.i - b.i);
   for (const it of fresh.slice(0, 6)) {
     const kind = {WAR: 'war', PEACE: 'peace', DISASTER: 'disaster', CRISIS: 'crisis', HEALTH: 'health', CURE: 'cure', DISCOVERY: 'tech', ECONOMY: 'economy', POLITICS: 'politics', CULTURE: 'culture'}[it.tag] ?? 'news';
@@ -102,7 +119,9 @@ export function cultureYear(world, sim, life, towns) {
   if (R(sim, 17) < 0.35) {
     const t = at(18), s = folk(sim, t.s, p => ['scholar', 'scientist', 'teacher'].includes(p.job))[0];
     if (s && has(cn(t), 'writing', 'paper')) {
-      const topic = pick(['the tides', 'standard weights and measures', 'why crops fail', 'the movement of the stars', 'the history of debt', 'the foundations of law'], R(sim, 19));
+      // more often than not, a study of something the country has actually learned
+      const known = [...(cn(t)?.technologies ?? [])].sort(), topic = known.length && R(sim, 31) < 0.6 ? `${pick(known, R(sim, 32))} and its uses`
+        : pick(['the tides', 'standard weights and measures', 'why crops fail', 'the movement of the stars', 'the history of debt', 'the foundations of law'], R(sim, 19));
       world.say(y, 'sage', 'treatise', `${name(sim, s)} of ${t.s.name} publishes a study of ${topic}`, pick(['The first printing sold out within weeks.', 'Colleagues disagree with its main claim.', 'It is already used in teaching.'], R(sim, 20)), {score: 60, town: t.s.id, who: s.id});
       ping(s, 1.5);
     }
