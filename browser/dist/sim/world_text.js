@@ -200,6 +200,12 @@ export function readStory(world, sim, id) {
     const v = quote(s.kind); if (v) P.push(v.line);
     P.push(impact(s.ch, s.kind, k));
     glance.push(['Year', s.year]); if (T) glance.push(['Place', T.name]); if (who) glance.push(['Person', sim.full_name(who).split(' of ')[0]]); if (firm) glance.push(['Firm', firm.name]);
+    // a premiered ballad or epic poem: the work itself is the ballad section
+    const pm = s.kind === 'premiere' ? s.head.match(/premieres “(.+?)” in (.+)$/) : null, wk = pm ? (world.works ?? []).find(x => x.title === pm[1] && x.year === s.year) : null;
+    if (wk && (wk.kind === 'ballad' || wk.kind === 'epic poem')) {
+      glance.push(['Form', cap(wk.kind)]);
+      ballad = {kind: wk.kind === 'ballad' ? 'work' : 'epic', Q: pm[1], P: pm[2], A: (wk.byName ?? 'the singer').split(' ')[0], T: pm[2], work: true};
+    }
   }
 
   for (const c of g.countries.slice(0, 3)) if (c.alive) links.push({type: 'country', id: c.c.id, text: c.name});
@@ -276,6 +282,25 @@ const BANK = {
     ],
     refrains: ['Oh, a road is a thing you walk away on\nAnd a town is a thing you stay,\nAnd the ones who do the both of them\nAre the ones who find their way.'],
     title: s => `The Road to ${s.P}`
+  },
+  // a premiered work: the ballad itself, as the performer sang it
+  work: {
+    verses: [
+      ['I met a girl at the {P} fair\nWith a ribbon in her hair,\nShe said, “I’ve sold my mother’s ring\nTo buy a seat out there.”', 'The lamps were lit in {P} hall\nAnd the fiddles tuned up slow,\nAnd a stranger stood and cleared his throat\nAnd sang of long ago.', 'Come sit beside me, {P} folk,\nAnd set your work aside;\nI’ll sing you one that’s not too sad\nAnd not too full of pride.'],
+      ['The river runs to the sea, she said,\nThe sea runs to the sky,\nAnd the things we lose on the way to both\nAre the things that make us cry.', 'He ploughed the field from dawn to dusk\nAnd never asked for more\nThan a roof that kept the winter out\nAnd a latch upon the door.', 'There was a miller down the lane\nWho counted every sack,\nAnd laughed so loud when the flour was weighed\nThe dust came settling back.'],
+      ['So sing it low and sing it slow\nWhen the day’s last light is gone,\nFor the tune will outlast all of us\nAnd the words will carry on.', 'And if you’re ever in {P} town\nAnd the evening air is still,\nYou’ll hear the old tune sung once more\nFrom the road below the hill.', 'They say the singer’s name is lost\nBut {A} sang it true,\nAnd the song is yours and the song is mine\nAnd it will see us through.']
+    ],
+    refrains: ['Oh, hey now, ho now, down the road,\nThe song is the one we know;\nA tune can cross where a man can’t go\nAnd stay when the rest must go.', 'Sing hey for the {P} lanes,\nAnd hey for the fields of grain,\nFor the time goes by like a swallow’s wing\nAnd the song comes round again.'],
+    title: s => s.Q
+  },
+  epic: {
+    verses: [
+      ['Sing, muse, of the day when {P} woke\nTo a sky of iron grey,\nAnd the hero {A} laid down the plough\nAnd turned toward far away.', 'In the first age of {P}, when the hills were new\nAnd the rivers had no names,\nThere lived a people who knew the stars\nAnd the weight of the winter flames.'],
+      ['Seven rivers he crossed and seven hills,\nAnd the heavens were his guide;\nHe slept on stone and he drank from rain\nAnd he carried his people’s pride.', 'Many a trial the road laid down,\nAnd many a friend it took,\nBut the singer swears that the hero never\nGave one backward look.'],
+      ['And when he came to the end of the world\nHe found it was only a door,\nAnd he stepped through into the morning light\nAnd was never seen no more.', 'So {P} remembers, and {P} will tell\nThis tale to the children’s ear:\nThe road is long and the end is far,\nBut the hero’s story is here.']
+    ],
+    refrains: ['Sing it, muse, in the old high tongue,\nSing it to the end;\nFor a tale is the only thing we leave\nThat the years cannot amend.'],
+    title: s => s.Q
   }
 };
 
@@ -284,5 +309,6 @@ function makeBallad(b, s, T, k) {
   const fill = line => line.replace(/\{(\w)\}/g, (_, c) => b[c] ?? '');
   const refrain = fill(bank.refrains[hash(`f${k}`) % bank.refrains.length]);
   const stanzas = bank.verses.map((opts, i) => ({verse: fill(opts[hash(`v${i}${k}`) % opts.length]).split('\n'), refrain: refrain.split('\n')}));
+  if (b.work) return {title: bank.title(b), work: true, subtitle: `${b.kind === 'epic' ? 'Recited' : 'Sung'} by ${b.A} in ${b.T}, year ${s.year}`, stanzas};
   return {title: bank.title(b), subtitle: `As sung in ${b.T ?? T?.name ?? 'the taverns'}, year ${s.year + 1 + (hash(`y${k}`) % 3)}`, stanzas};
 }

@@ -616,7 +616,7 @@ const readHtml = r => !r ? '<p class="muted">This story can no longer be found.<
   <div class="read-body">${r.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</div>
   ${r.glance.length ? `<dl class="read-glance">${r.glance.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
   ${r.links.length ? `<p class="read-links"><span class="muted">In this story:</span> ${r.links.map(l => xl(l.type, l.id, l.text)).join(' · ')}</p>` : ''}
-  ${r.ballad ? `<details class="read-ballad"><summary>A ballad about this: <b>${esc(r.ballad.title)}</b></summary><p class="muted">${esc(r.ballad.subtitle)}</p>${r.ballad.stanzas.map((st, i) => `<div class="stanza"><p>${st.verse.map(esc).join('<br>')}</p>${i === 0 || i === r.ballad.stanzas.length - 1 ? `<p class="refrain">${st.refrain.map(esc).join('<br>')}</p>` : ''}</div>`).join('')}</details>` : ''}`;
+  ${r.ballad ? `<details class="read-ballad"${r.ballad.work ? ' open' : ''}><summary>${r.ballad.work ? 'The work itself' : 'A ballad about this'}: <b>${esc(r.ballad.title)}</b></summary><p class="muted">${esc(r.ballad.subtitle)}</p>${r.ballad.stanzas.map((st, i) => `<div class="stanza"><p>${st.verse.map(esc).join('<br>')}</p>${i === 0 || i === r.ballad.stanzas.length - 1 ? `<p class="refrain">${st.refrain.map(esc).join('<br>')}</p>` : ''}</div>`).join('')}</details>` : ''}`;
 async function fillRead() {
   const el = $('#detail-content .story-read'); if (!el || !snap) return;
   const id = el.dataset.storyId, key = `${snap.year}|${id}`, paint = r => { if (el.isConnected && el.dataset.storyId === id) el.innerHTML = readHtml(r); };

@@ -32,3 +32,13 @@ test('the events that earn a ballad get one, and the kinds are listed', () => {
   const kinds = new Set(); for (const g of worlds) for (const s of g.snapshot().world.stories) { const r = g.readStory(s.id); if (r.ballad) kinds.add(s.kind); }
   assert.ok(kinds.has('war') && kinds.has('disaster') && kinds.has('health'), [...kinds].join(','));
 });
+
+test('a premiered ballad opens with the work itself, not only the news about it', () => {
+  let found = 0;
+  for (const g of worlds) for (const s of g.snapshot().world.stories) {
+    if (s.kind !== 'premiere') continue;
+    const r = g.readStory(s.id), w = g.snapshot().world.works?.find?.(x => s.head.includes(`“${x.title}”`) && x.year === s.year);
+    if (w && (w.kind === 'ballad' || w.kind === 'epic poem')) { found++; assert.ok(r.ballad?.work && r.ballad.stanzas.length === 3, s.head); assert.ok(!bad.test(r.ballad.stanzas.flatMap(x => x.verse).join(' ')), s.head); assert.equal(r.ballad.title, w.title); }
+  }
+  assert.ok(found > 0, 'no premiered ballad found in the test worlds');
+});
