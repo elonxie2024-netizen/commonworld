@@ -55,3 +55,14 @@ test('technological advances are printed as science papers in the Scientific Obs
   assert.ok(papers > 0, 'no science paper was printed');
   console.log('papers', papers, 'eras', eras);
 });
+
+test('a literary prize names a title that only one premiere carries, so it cannot point at the wrong author', () => {
+  for (const g of worlds) {
+    const st = g.snapshot().world.stories;
+    for (const p of st.filter(x => x.kind === 'prize')) {
+      const t = p.head.match(/“(.+?)”/)[1], prem = st.filter(x => x.kind === 'premiere' && x.head.includes(`“${t}”`) && x.year <= p.year);
+      assert.ok(prem.length <= 1, `${t}: ${prem.map(x => x.head).join(' | ')}`);
+      assert.ok(/Premiered in .+ in year \d+/.test(p.sub), p.sub);
+    }
+  }
+});

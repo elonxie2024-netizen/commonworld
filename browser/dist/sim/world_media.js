@@ -77,6 +77,10 @@ export function pressYear(world, sim, ctx) {
   }
 }
 
+/** A title no work in the record already carries, so a prize can only mean one premiere. */
+const fresh = (world, r) => { const used = new Set(world.works.map(w => w.title)); for (let i = 0; i < TITLES.length; i++) { const t = TITLES[(Math.floor(r * TITLES.length) + i) % TITLES.length]; if (!used.has(t)) return t; }
+  for (const tail of [' Revisited', ' by Lamplight', ' in Spring', ' in Autumn', ', Second Telling', ' at Dusk', ' Again']) for (let i = 0; i < TITLES.length; i++) { const t = TITLES[(Math.floor(r * TITLES.length) + i) % TITLES.length] + tail; if (!used.has(t)) return t; }
+  return TITLES[Math.floor(r * TITLES.length)] + ` (${world.works.length})`; };
 const folk = (sim, town, ok) => { const out = []; for (const p of sim.people.values()) if (p.settlement === town.id && p.age >= 16 && ok(p)) out.push(p); return out.sort((a, b) => a.id - b.id); };
 const name = (sim, p) => sim.full_name(p).split(' of ')[0];
 const has = (c, ...t) => !!c && t.some(x => c.technologies?.has?.(x));
@@ -93,7 +97,7 @@ export function cultureYear(world, sim, life, towns) {
   if (R(sim, 1) < 0.55) {
     const t = at(2), art = folk(sim, t.s, p => p.job === 'performer')[0];
     if (art && t.pop >= 40) {
-      const kind = has(cn(t), 'printing') ? 'novel' : has(cn(t), 'epic poetry', 'writing') ? 'epic poem' : 'ballad', title = pick(TITLES, R(sim, 3));
+      const kind = has(cn(t), 'printing') ? 'novel' : has(cn(t), 'epic poetry', 'writing') ? 'epic poem' : 'ballad', title = fresh(world, R(sim, 3));
       const mood = pick(['Reviews were mostly positive.', 'Critics were divided.', 'Opening night sold out.', 'Early audiences praised it.', 'Reviewers found it too long.'], R(sim, 5));
       world.works.unshift({id: world.nextWork++, year: y, title, kind, by: art.id, byName: name(sim, art), town: t.s.id, townName: t.s.name}); world.works.length = Math.min(world.works.length, 40);
       world.say(y, 'lantern', 'premiere', kind === 'novel' ? `${name(sim, art)} publishes the novel “${title}”` : `${name(sim, art)} premieres “${title}” in ${t.s.name}`, `A new ${kind} from ${t.s.name}. ${mood}`, {score: 66, town: t.s.id, act: 'attend', who: art.id});
@@ -172,7 +176,7 @@ export function cultureYear(world, sim, life, towns) {
   if (y % 5 === 0 && R(sim, 40) < 0.9) {
     const pool = world.works.filter(w => y - w.year < 10 && sim.people.has(w.by));
     const w = pool.sort((a, b) => b.year - a.year || a.id - b.id)[Math.floor(R(sim, 41) * pool.length)];
-    if (w) { world.say(y, 'lantern', 'prize', `${w.byName} wins the Literary Prize for “${w.title}”`, `Awarded every five years; the last winner was in ${world.prizes.at(-1)?.year ?? 'the first round'}.`, {score: 78, town: w.town, who: w.by}); world.prizes.push({year: y, by: w.by, byName: w.byName, title: w.title}); ping(sim.people.get(w.by), 3); }
+    if (w) { world.say(y, 'lantern', 'prize', `${w.byName} wins the Literary Prize for “${w.title}”`, `Premiered in ${w.townName} in year ${w.year}. Awarded every five years; the last winner was in ${world.prizes.at(-1)?.year ?? 'the first round'}.`, {score: 78, town: w.town, who: w.by}); world.prizes.push({year: y, by: w.by, byName: w.byName, title: w.title}); ping(sim.people.get(w.by), 3); }
   }
   // a review of the decade
   if (y % 10 === 0 && y > 0) {
