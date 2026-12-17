@@ -67,9 +67,8 @@ const QUOTES = {
 function voice(sim, town, kind, k) {
   const who = local(sim, town, kind, k); if (!who) return null;
   const set = QUOTES[kind] ?? QUOTES.any, list = set[who.job] ?? set[({citizen: 0})[who.job]] ?? set.any, q = list[hash(`q${k}`) % list.length];
-  const said = ['said', 'told our correspondent', 'told the Courier'][hash(`s${k}`) % 3].replace('the Courier', 'us');
   const art = /^[aeiou]/i.test(who.job) ? 'an' : 'a';
-  return {who, line: `“${q.replace(/[.]$/, ',')}” ${said} ${who.name}, ${art} ${who.job} in ${who.town}.`};
+  return {who, line: `“${q.replace(/[.]$/, ',')}” said ${who.name}, ${art} ${who.job} in ${who.town}.`};
 }
 
 /** The nearest earlier story about the same countries or towns. */
