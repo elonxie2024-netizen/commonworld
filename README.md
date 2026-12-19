@@ -20,7 +20,7 @@ The **World / Person / Split** buttons at the top switch between the two, or sho
 - **259 discoveries in 15 ages,** from the Old Stone Age to the Electric Age, drawn as a tech tree. Technology changes farming, war, medicine, trade, ships and what buildings look like.
 - **Eleven forms of government** (monarchy, republic, democracy, empire, theocracy and more) that change how countries fight, trade, tax and choose rulers.
 - **Economy and firms:** goods, prices, trade between countries, and companies from mills to railways that open as technology arrives, grow, go public or fail.
-- **Seven newspapers** (The National Times, The Financial Courier, The Review and four more) report wars, markets, discoveries, trials, festivals, a literary prize and an Inter-Town Cup.
+- **Seven newspapers** (The National Times, The Financial Courier, The Review and four more) report wars, markets, discoveries, trials, festivals, a literary prize and an Inter-Town Cup. Click a headline for an article written around it, and read the ballads, epics and novel openings the world’s performers premiere, each one about its own title.
 - **Disease and health:** outbreaks spread along roads and borders, with cures, immunity and eradication.
 - **Person mode,** with 20 lines of work (farmer to banker, ship captain, engineer, lawyer and journalist), six kinds of decisions (personal, career, money, family, community and world events) and ten pages for your character: Overview, Routine, Character, Goals, Wealth, Business, People, Place, News and Journal. It also has ambitions, perks, property, rivals, partners and heirs.
 - **Save and open** a world as a file. A seed gives you the same world every time.

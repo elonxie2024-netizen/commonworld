@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Engine} from '../../dist/engine-api.js';
 import {BALLAD_KINDS} from '../../dist/sim/world_text.js';
+import {WORKS, composeWork} from '../../dist/sim/world_verse.js';
 
 const worlds = [[42, 80], [7, 70]].map(([seed, years]) => { const g = new Engine(); g.create({population: 1500, seed}); g.step(years); return g; });
 const bad = /undefined|NaN|\[object|\{[A-Za-z]\}|null/;
@@ -65,4 +66,29 @@ test('a literary prize names a title that only one premiere carries, so it canno
       assert.ok(/Premiered in .+ in year \d+/.test(p.sub), p.sub);
     }
   }
+});
+
+test('an article is about what its headline says: the names and the quoted title turn up in the text', () => {
+  for (const g of worlds) for (const s of g.snapshot().world.stories) {
+    const r = g.readStory(s.id), body = r.paragraphs.join(' '), head = s.head.replace(/^[^:]+: (?=.*(declares|annexes|breaks|becomes|Major|Severe|Sick|reaches|Makinon))/, '');
+    const quoted = head.match(/“(.+?)”/)?.[1];
+    if (quoted) assert.ok(body.includes(quoted), `${s.head}: title missing`);
+    const names = head.replace(/“.+?”/g, '').match(/[A-Z][a-z’]{2,}/g) ?? [];
+    assert.ok(s.kind === 'census' || !names.length || names.some(n => body.includes(n)), `${s.head}: ${body}`);
+    assert.ok(!r.paragraphs[0].startsWith(s.head + '.') || s.kind === 'news' || s.kind === 'culture', `${s.kind} only repeats its headline: ${s.head}`);
+  }
+});
+
+test('every title has its own work, in verse or in prose, and different titles read differently', () => {
+  const dice = (salt, list) => list[salt.length % list.length], ctx = {town: 'Aber', name: 'Ola'};
+  const seen = new Set();
+  for (const title of Object.keys(WORKS)) {
+    for (const kind of ['ballad', 'epic poem', 'novel']) {
+      const w = composeWork(title, kind, ctx, dice), lines = w.stanzas.flatMap(x => [...x.verse, ...x.refrain]);
+      assert.equal(w.stanzas.length, 3, title);
+      for (const line of lines) assert.ok(line.length > 8 && !bad.test(line) && !/[{}|]/.test(line), `${title}: ${line}`);
+      const text = lines.join(' '); assert.ok(!seen.has(text), `${title} ${kind} repeats another work`); seen.add(text);
+    }
+  }
+  assert.notDeepEqual(composeWork('The Long Winter by Lamplight', 'ballad', ctx, dice).stanzas[0], composeWork('The Long Winter', 'ballad', ctx, dice).stanzas[0]);
 });
