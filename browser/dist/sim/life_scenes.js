@@ -218,6 +218,6 @@ export const RESOLVE = {
     life.apply(sim, p, {dw: Math.max(-v.wealth, pay), df: df ?? 0});
     if (gains) for (const [k, n] of Object.entries(gains)) st[k] = clamp((st[k] ?? 0) + n * (n > 0 ? 1 - Math.max(0, st[k] ?? 0) / 130 : 1), k === 'honor' ? -100 : 0, 100);
     const note = pay > 0.4 ? ` You made ${money(pay)}.` : pay < -0.4 ? ` It cost you ${money(-pay)}.` : '';
-    return {text: `${text}${note}`, tag: ''};
+    return {text: `${text}${note}`, tag: '', ok};
   }
 };

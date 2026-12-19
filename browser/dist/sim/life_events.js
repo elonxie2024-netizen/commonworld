@@ -18,6 +18,7 @@ import * as MOMENT from './life_moments.js';
 import * as DECIDE from './life_decisions.js';
 import * as FIRM from './life_firmcare.js';
 import * as SCENE from './life_scenes.js';
+import {sway} from './life_impact.js';
 import {mods, gainTrait} from './life_traits.js';
 
 export const COOLDOWN = {war: 4, plague: 3, famine: 3, settlers: 2, office: 3, rival: 5, ...MOMENT.COOLDOWN, ...DECIDE.COOLDOWN, ...FIRM.COOLDOWN, ...SCENE.COOLDOWN};
@@ -174,7 +175,8 @@ export function resolveChoice(sim, life, p, choice, optionId) {
   const o = liveChoice(choice, life.flow).options.find(x => x.id === optionId);
   if (!o) throw Error('That is not one of the choices.');
   if (!o.enabled) throw Error(o.why || 'That choice is not available.');
-  const x = context(sim, life, p, choice.season), out = RESOLVE[choice.kind](x, optionId, choice.data);
+  const x = context(sim, life, p, choice.season), home = x.v.country, out = RESOLVE[choice.kind](x, optionId, choice.data);
+  out.text += sway(sim, life, home, `${choice.kind === 'scene' ? choice.data.scene : choice.kind}/${optionId}`, out.ok, p); // what it does to the country, when people shape the world
   bump(life.player.stats, EFFECT[`${choice.kind}/${optionId}`]);
   const trait = TRAIT[`${choice.kind}/${optionId}`]; if (trait) gainTrait(life.player, trait);
   return out;

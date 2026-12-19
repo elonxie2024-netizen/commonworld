@@ -19,6 +19,7 @@ import {World, worldOf} from './world.js';
 import {titleFor} from './life_trades.js';
 import {readStory} from './world_text.js';
 import {bizAct} from './world_firms.js';
+import {sway} from './life_impact.js';
 import {observers} from './warfare.js';
 import {Simulation, Person, Settlement, Sickness, Lineage, Country, NameGenerator} from './civsim.js';
 import {serialize, deserialize, Counter, TupleMap} from './runtime.js';
@@ -202,7 +203,9 @@ export class Engine {
   business(kind, id, arg) {
     const life = this.life, pl = life?.player, sim = this.sim, p = pl && sim.people.get(pl.id);
     if (!p) throw Error('Nobody is being played.');
-    const world = worldOf(life), r = bizAct(world, sim, life, p, life.view(sim, p), String(kind), id == null ? null : String(id), arg, world.towns(sim));
+    const world = worldOf(life), v = life.view(sim, p), home = world.firms.get(Number(id))?.country ?? v.country, r = bizAct(world, sim, life, p, v, String(kind), id == null ? null : String(id), arg, world.towns(sim));
+    const felt = sway(sim, life, kind === 'found' ? v.country : home, kind === 'move' ? `move/${String(arg).split(':')[0]}` : String(kind), true, p);
+    if (felt) { r.text += felt; delete sim._command_undo; }
     pl.log.unshift({year: sim.year, season: Math.min(3, pl.season), text: r.text});
     if (r.bump) bump(pl.stats, r.bump);
     if (r.tag) life.add(p.id, sim.year, 'event', 'business', r.tag);

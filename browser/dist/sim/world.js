@@ -71,7 +71,7 @@ export class World {
 
   toJSON() {
     return {v: 1, stories: this.stories, nextStory: this.nextStory, seen: this.seen, year: this.year, seeded: this.seeded, firms: [...this.firms.values()], nextFirm: this.nextFirm,
-      stakes: [...this.stakes], posts: [...this.posts], index: this.index, went: [...this.went], movements: this.movements, nextMove: this.nextMove, works: this.works, nextWork: this.nextWork, prizes: this.prizes, cup: this.cup, census: this.census, mood: this.mood ?? null};
+      stakes: [...this.stakes], posts: [...this.posts], index: this.index, went: [...this.went], movements: this.movements, nextMove: this.nextMove, works: this.works, nextWork: this.nextWork, prizes: this.prizes, cup: this.cup, census: this.census, mood: this.mood ?? null, swayed: this.swayed ?? null};
   }
   static fromJSON(d) {
     const w = new World(); if (!d || d.v !== 1) return w;
@@ -81,7 +81,7 @@ export class World {
     for (const [k, n] of arr(d.stakes)) w.stakes.set(k, n); for (const [k, p] of arr(d.posts)) w.posts.set(k, p);
     w.index = arr(d.index); for (const x of arr(d.went)) w.went.add(x);
     w.movements = arr(d.movements); w.nextMove = d.nextMove | 0 || 1; w.works = arr(d.works); w.nextWork = d.nextWork | 0 || 1; w.prizes = arr(d.prizes);
-    w.cup = d.cup && typeof d.cup === 'object' ? {titles: d.cup.titles ?? {}, last: d.cup.last ?? null} : w.cup; w.census = arr(d.census); w.mood = d.mood ?? null;
+    w.cup = d.cup && typeof d.cup === 'object' ? {titles: d.cup.titles ?? {}, last: d.cup.last ?? null} : w.cup; w.census = arr(d.census); w.mood = d.mood ?? null; w.swayed = d.swayed ?? null;
     return w;
   }
 }
