@@ -16,9 +16,11 @@ import {bump} from './life_careers.js';
 import {_infect} from './edit_commands.js';
 import * as MOMENT from './life_moments.js';
 import * as DECIDE from './life_decisions.js';
+import * as FIRM from './life_firmcare.js';
+import * as SCENE from './life_scenes.js';
 import {mods, gainTrait} from './life_traits.js';
 
-export const COOLDOWN = {war: 4, plague: 3, famine: 3, settlers: 2, office: 3, rival: 5, ...MOMENT.COOLDOWN, ...DECIDE.COOLDOWN};
+export const COOLDOWN = {war: 4, plague: 3, famine: 3, settlers: 2, office: 3, rival: 5, ...MOMENT.COOLDOWN, ...DECIDE.COOLDOWN, ...FIRM.COOLDOWN, ...SCENE.COOLDOWN};
 export const KINDS = Object.keys(COOLDOWN);
 import {money} from './units.js';
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -37,7 +39,7 @@ export function detect(sim, life, p, season, force = null) {
     if (force && force !== kind) continue;
     if (!force && sim.year - (pl.last?.[kind] ?? -99) < COOLDOWN[kind]) continue;
     const ev = BUILD[kind](x, !!force);
-    if (ev) { const cat = DECIDE.CATEGORY[kind] ?? 'world'; return {kind, year: sim.year, season, category: cat, categoryLabel: DECIDE.CATEGORIES[cat].label, color: DECIDE.CATEGORIES[cat].color, ...ev}; }
+    if (ev) { const cat = DECIDE.CATEGORY[kind] ?? FIRM.CATEGORY[kind] ?? 'world'; return {kind, year: sim.year, season, category: cat, categoryLabel: DECIDE.CATEGORIES[cat].label, color: DECIDE.CATEGORIES[cat].color, ...ev}; }
   }
   return null;
 }
@@ -283,3 +285,6 @@ const RESOLVE = {
 // The ordinary moments of a life (life_moments.js) sit beside the big ones.
 Object.assign(BUILD, MOMENT.BUILD); Object.assign(RESOLVE, MOMENT.RESOLVE); Object.assign(EFFECT, MOMENT.EFFECT);
 Object.assign(BUILD, DECIDE.BUILD); Object.assign(RESOLVE, DECIDE.RESOLVE); Object.assign(EFFECT, DECIDE.EFFECT);
+Object.assign(DECIDE.CATEGORY, FIRM.CATEGORY, SCENE.CATEGORY); Object.assign(DECIDE.STYLE, FIRM.STYLE, SCENE.STYLE);
+Object.assign(BUILD, FIRM.BUILD); Object.assign(RESOLVE, FIRM.RESOLVE); Object.assign(EFFECT, FIRM.EFFECT);
+Object.assign(BUILD, SCENE.BUILD); Object.assign(RESOLVE, SCENE.RESOLVE); Object.assign(EFFECT, SCENE.EFFECT);

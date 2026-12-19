@@ -259,14 +259,15 @@ export class Engine {
     const p = sim.people.get(pl.id), season = pl.season, before = life.view(sim, p);
     const key = sim.year * 4 + season;
     if (pl.eventKey !== key) { // something big may reach you before the season is lived
-      const ev = detect(sim, life, p, season);
+      const seeking = pl.queue?.act === 'seek'; if (seeking) pl.queue = null;
+      const ev = seeking ? detect(sim, life, p, season, 'scene') : detect(sim, life, p, season);
       if (ev) { pl.choice = ev; pl.eventKey = key; pl.last = {...(pl.last ?? {}), [ev.kind]: sim.year}; return {ticked, paused: true}; }
     }
     const auto = act === 'auto'; // the usual way: a queued one-off move, else your standing focus
     if (auto) { if (pl.queue) { ({act, arg} = pl.queue); pl.queue = null; } else act = pl.focus || 'work'; }
     runSeason(sim, life, season, pl.id);
     let text;
-    if (auto && !['move', 'retrain', 'office', 'tradeup'].includes(act)) text = runFocus(context(sim, life, p, season), act);
+    if (auto && !['move', 'retrain', 'office', 'tradeup', 'seek'].includes(act)) text = runFocus(context(sim, life, p, season), act);
     else { try { text = perform(sim, life, p, season, act, arg); } catch (e) { if (!auto) throw e; text = runFocus(context(sim, life, p, season), pl.focus || 'work'); } } // a queued move that is no longer possible gives way to your focus
     pl.log.unshift({year: sim.year, season, text});
     for (const line of depthSeason(sim, life, p, season)) pl.log.unshift({year: sim.year, season, text: line}); // property, projects, ambition, people

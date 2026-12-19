@@ -55,6 +55,10 @@ with sync_playwright() as p:
     page.click('[data-pm-main="wealth"]'); assert page.locator('[data-depth="buy"]').count() >= 5, 'property page lists things to buy'
     page.click('[data-pm-main="people"]'); page.click('[data-depth="meet"]'); page.wait_for_timeout(400); assert 'People in your life' in page.inner_text('.pm-page'), 'people page opens'
     page.click('[data-pm-main="business"]'); assert page.locator('[data-biz="found"]').count() >= 1, 'business page offers firms to found'
+    page.evaluate("window.__sim.command('set person %d wealth 900' % window.__map.snap.player.id)")  # enough to open a firm and run it
+    page.click('[data-biz="found"]:not([disabled])'); page.wait_for_selector('.moves', timeout=15000); assert page.locator('.moves .mv').count() >= 9 and page.locator('[data-biz="sellfirm"]').count() == 1, 'an owned firm lists the moves you can make and can be sold'
+    page.locator('.moves [data-biz="move"]:not([disabled])').first.click(); page.wait_for_function("document.querySelector('.moves summary').textContent.includes('1 move left')", timeout=15000)
+    page.click('[data-pm-main="routine"]'); assert page.locator('[data-queue][data-queue-id="seek"], [data-queue="seek"]').count() >= 1, 'the routine page offers to look for an opportunity'
     page.click('[data-pm-main="news"]'); assert page.locator('.desk').count() == 1, 'person mode has the press too'
     page.click('[data-pm-main="routine"]'); assert page.locator('.pm-focus').count() >= 4, 'the routine page is back'
     for t in ['overview', 'place', 'journal']: page.click(f'[data-pm-main="{t}"]'); assert page.locator('.pm-page[data-page="' + t + '"]').count() == 1

@@ -6,10 +6,11 @@
 // A person you play can found a firm, take a job in one, buy and sell shares, and steer a firm they own.
 import {unit} from './life_seasons.js';
 import {bump} from './life_careers.js';
+import {movesFor, doMove, sellFirm} from './world_moves.js';
 
 const R = (sim, ...k) => unit(sim.geo_seed ?? 0, sim.year, ...k);
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
-const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+export const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const num = n => Math.round(n).toLocaleString('en-US');
 import {money, plural} from './units.js';
 
@@ -51,7 +52,7 @@ function nameFor(sim, towns, f, founder, r) {
   const style = Math.floor(r(2) * 4);
   return style === 0 && founder ? `${surname(sim, founder)} & Sons ${noun}` : style === 1 ? `${t} ${noun}` : style === 2 ? `${t} ${noun} ${pick(SUFFIX, r(3))}` : founder ? `${surname(sim, founder)} ${noun}` : `${t} ${noun}`;
 }
-const log = (f, y, text) => { f.hist.unshift([y, text]); if (f.hist.length > HIST) f.hist.length = HIST; };
+export const log = (f, y, text) => { f.hist.unshift([y, text]); if (f.hist.length > HIST) f.hist.length = HIST; };
 
 /** Found a firm. `founder` is a living person, `owner` the person who really owns it (the played one) or null. */
 export function foundFirm(world, sim, towns, {founder, sector, town, cap, owner = null, born = sim.year, rep = 20}) {
@@ -79,7 +80,7 @@ export function firmsYear(world, sim, life, towns, mine) {
     const hard = c.sickness || ['Famine', 'Drought', 'Disease', 'Panic'].some(x => c.conditions?.has?.(x)), war = wars.has(f.country);
     const climate = (c.prosperity - 50) / 400 - (war ? 0.05 : 0) - (hard ? 0.05 : 0);
     const room = clamp(1.3 - f.cap / (t.pop * 5 * (1 + f.branches.length * 0.6)), 0.1, 1.3); // a town can only buy so much
-    let roi = sec.roi * (0.35 + 1.3 * u(1)) * room + climate + st.roi + (f.rep - 30) / 1500 + 0.01 * Math.min(f.branches.length, 4) - sec.risk * 0.5;
+    let roi = sec.roi * (0.35 + 1.3 * u(1)) * room + climate + st.roi + (f.rep - 30) / 1500 + 0.01 * Math.min(f.branches.length, 4) - sec.risk * 0.5 + (f.edge && f.edge.until >= y ? f.edge.roi : 0);
     if (u(2) < sec.risk) roi += (u(3) < 0.5 ? -1 : 1) * 0.12; // a lucky or terrible year
     if (roi < 0) roi += (st.bad ?? 0) * Math.min(1, -roi * 8);
     f.roi = clamp(roi, -0.45, 0.5);
@@ -88,7 +89,7 @@ export function firmsYear(world, sim, life, towns, mine) {
     const div = f.profit * share; f.cap = Math.max(0, f.cap + f.profit - div);
     if (f.profit < 0) f.loss++; else f.loss = 0;
     f.rep = clamp(f.rep + st.rep * (u(5) < 0.5 ? 1 : 0) + (f.roi > 0.1 ? 1 : f.roi < 0 ? -1 : 0), 0, 100);
-    f.staff = Math.round(2 + Math.sqrt(f.cap) * 0.9 * (1 + f.branches.length * 0.15));
+    f.staff = Math.max(1, Math.round(2 + Math.sqrt(f.cap) * 0.9 * (1 + f.branches.length * 0.15)) + (f.crew ?? 0));
     if (f.cap > f.peak) f.peak = f.cap;
     // dividends: to the owner or founder, and to whoever holds shares
     const founder = sim.people.get(f.owner ?? f.founder), stake = pid ? stakeOf(world, pid, f.id) : 0;
@@ -113,7 +114,7 @@ export function firmsYear(world, sim, life, towns, mine) {
     }
     if (u(9) < 0.03) { f.rep = clamp(f.rep + 8, 0, 100); f.cap *= 1.04; log(f, y, 'Introduced a better way of working.'); if (big || f.owner === pid) world.say(y, 'sage', 'firm', `${f.name} adopts a new production method`, 'Competitors are expected to follow', {score: 56, town: f.town, firm: f.id}); }
     if (u(10) < 0.02) { f.rep = clamp(f.rep - 14, 0, 100); log(f, y, 'A scandal damaged its name.'); if (big || f.owner === pid) world.say(y, 'whisper', 'firm', `${f.name} faces an inquiry`, `Customers in ${f.townName} accuse the firm of short measures. It denies the claim.`, {score: 50, town: f.town, firm: f.id}); if (f.owner === pid && pid != null) lines.push(`A scandal touched ${f.name}; its reputation fell.`); }
-    if (f.staff >= 12 && climate < 0 && u(11) < 0.07) { f.cap *= 0.96; log(f, y, 'A strike halted work for weeks.'); world.say(y, 'hearth', 'firm', `Workers at ${f.name} walk out`, `${f.staff} staff demand better pay in ${f.townName}`, {score: 54, town: f.town, firm: f.id}); if (f.owner === pid && pid != null) lines.push(`Your workers at ${f.name} walked out for weeks.`); }
+    if (f.staff >= 12 && climate < 0 && u(11) < 0.07 && !(f.content >= y)) { f.cap *= 0.96; log(f, y, 'A strike halted work for weeks.'); world.say(y, 'hearth', 'firm', `Workers at ${f.name} walk out`, `${f.staff} staff demand better pay in ${f.townName}`, {score: 54, town: f.town, firm: f.id}); if (f.owner === pid && pid != null) lines.push(`Your workers at ${f.name} walked out for weeks.`); }
     // the founder dies: the firm passes on
     if (f.founder != null && !sim.people.has(f.founder) && f.ceo === f.founder) {
       const heir = [...sim.people.values()].filter(p => p.parents?.includes(f.founder) && p.age >= 18).sort((a, b) => a.id - b.id)[0] ?? [...sim.people.values()].filter(p => p.settlement === f.town && p.age >= 25 && ['merchant', 'artisan'].includes(p.job)).sort((a, b) => a.id - b.id)[0];
@@ -173,7 +174,7 @@ export function seedFirms(world, sim, life, towns) {
 // ---------- the person you play
 export function bizView(world, sim, life, p, v, st) {
   const pid = p.id, c = sim.countries.get(v.country), toTown = f => f.townName;
-  const mine = owned(world, pid).map(f => ({...summary(f), strat: f.strat}));
+  const tw = world.towns(sim), mine = owned(world, pid).map(f => { const m = movesFor(f, {y: sim.year, v, towns: tw, world, sim}); return {...summary(f), strat: f.strat, moves: m.moves, movesLeft: m.left, sellPrice: Math.round(Math.min(worth(f), f.cap * 1.6) * 0.85 * 10) / 10}; });
   const post = world.posts.get(pid), pf = post && world.firms.get(post.firm);
   const stakes = [...world.stakes].filter(([k]) => k.startsWith(`${pid}:`)).map(([k, n]) => { const f = world.firms.get(Number(k.split(':')[1])); return f && n > 0 ? {...summary(f), shares: n, value: Math.round(price(f) * n)} : null; }).filter(Boolean);
   const sectors = available(c).map(k => { const s = SECTORS[k], dup = owned(world, pid).some(f => f.sector === k && f.town === v.settlement);
@@ -208,6 +209,12 @@ export function bizAct(world, sim, life, p, v, kind, id, arg, towns) {
     life.apply(sim, p, {dw: -s.cost});
     world.say(y, 'ledger', 'firm', `${f.name} opens in ${t.s.name}`, `Founded by ${f.founderName} with ${money(f.cap)} in capital`, {score: 58, town: t.s.id, firm: f.id, who: pid});
     return {text: `You founded ${f.name} in ${t.s.name}. It earns every year, and you see to its direction on the Business page.`, tag: `founded ${f.name}`, bump: {skill: 0.8, connections: 1}};
+  }
+  if (kind === 'move' || kind === 'sellfirm') {
+    const f = firm(); if (f.owner !== pid) throw Error('That firm is not yours.');
+    const ctx = {sim, y, v, towns, world, p, life}, r = kind === 'move' ? doMove(f, String(arg), ctx) : sellFirm(f, ctx);
+    if (r.pay) life.apply(sim, p, {dw: r.pay});
+    return {text: r.text, tag: r.tag, bump: r.bump};
   }
   if (kind === 'strategy') { const f = firm(); if (f.owner !== pid) throw Error('That firm is not yours.'); if (!STRATEGIES[arg]) throw Error('Choose a direction.'); f.strat = arg; log(f, y, `New direction: ${STRATEGIES[arg].label}.`); return {text: `${f.name} will now run: ${STRATEGIES[arg].label.toLowerCase()}.`}; }
   if (kind === 'close') { const f = firm(); if (f.owner !== pid) throw Error('That firm is not yours.'); const back = Math.round(f.cap * 0.7); f.alive = false; f.ended = y; f.why = 'wound up by its owner'; log(f, y, 'Wound up by its owner.'); life.apply(sim, p, {dw: back}); return {text: `You closed ${f.name} and took ${money(back)} out of it.`}; }

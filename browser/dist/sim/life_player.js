@@ -51,6 +51,7 @@ export function oneOffs(sim, life, p) {
       hint: `Today you are a ${titleOf(pl, v.job)}. A change costs you a little skill.${shut.length ? ` Not yet open: ${shut.map(([, t]) => `${t.label} (${missing(t, have)})`).join('; ')}.` : ''}`, why: shut.length ? `Not yet open: ${shut.map(([, t]) => `${t.label} (${missing(t, have)})`).join('; ')}.` : '',
       options: [...open.map(([id, t]) => ({value: id, label: `${t.label}: ${t.blurb}`})), ...(cur ? [{value: 'plain', label: `Go back to plain ${v.job}`}] : [])]});
   }
+  out.push({id: 'seek', label: 'Look for an opportunity', enabled: true, hint: 'Go out and find something to act on in your line of work. It may be a deal, a favour or trouble, and you decide what to do with it. Your season carries on as usual.'});
   if (LADDER[v.job]) out.push({id: 'retrain', label: 'Learn a new trade', hint: `Today you are a ${v.job}. Your skill starts over at half.`, enabled: true, options: LADDER[v.job].map(j => ({value: j, label: j}))});
   if (!v.role) {
     for (const [title] of OFFICES.filter(([, j]) => j === v.job)) {
@@ -83,6 +84,7 @@ export function perform(sim, life, p, season, act, arg) {
       pl.trade = arg; st.skill = Math.round(st.skill * 9) / 10;
       return `You took up work as a ${t.label.toLowerCase()}.`;
     }
+    case 'seek': { need(adult); return 'You went looking for an opportunity, and nothing came of it this time.'; }
     case 'retrain': {
       need(adult && LADDER[v.job]?.includes(arg));
       life.apply(sim, p, {job: arg}); st.skill = Math.round(st.skill * 5) / 10;
