@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {Engine} from '../../dist/engine-api.js';
 import {BALLAD_KINDS} from '../../dist/sim/world_text.js';
 import {WORKS, composeWork} from '../../dist/sim/world_verse.js';
+import {BASE_NOTES, TECHNIQUE_NOTES, CONTEXT_NOTES} from '../../dist/sim/world_notes.js';
+import {TECH} from '../../dist/sim/technology.js';
+import {FIELDS} from '../../dist/sim/discoveries.js';
 
 const worlds = [[42, 80], [7, 70]].map(([seed, years]) => { const g = new Engine(); g.create({population: 1500, seed}); g.step(years); return g; });
 const bad = /undefined|NaN|\[object|\{[A-Za-z]\}|null/;
@@ -91,4 +94,31 @@ test('every title has its own work, in verse or in prose, and different titles r
     }
   }
   assert.notDeepEqual(composeWork('The Long Winter by Lamplight', 'ballad', ctx, dice).stanzas[0], composeWork('The Long Winter', 'ballad', ctx, dice).stanzas[0]);
+});
+
+test('the cup teams are not all named after the same animal', () => {
+  const beasts = new Set();
+  for (const g of worlds) for (const s of g.snapshot().world.stories) if (s.kind === 'cup') beasts.add(s.head.match(/(\w+) win the/)[1]);
+  assert.ok(beasts.size >= 3, [...beasts].join(', '));
+});
+
+test('every discovery and every kind of adaptation has notes, so any paper has an essay', () => {
+  const need = [...TECH.keys()].filter(n => !BASE_NOTES.has(n));
+  assert.deepEqual(need, [], 'discoveries without notes');
+  for (const [, d] of FIELDS) { for (const t of d[1].split('|')) assert.equal(TECHNIQUE_NOTES.get(t)?.length, 2, t); for (const c of d[2].split('|')) assert.equal(CONTEXT_NOTES.get(c)?.length, 1, c); }
+  for (const [name, n] of BASE_NOTES) assert.equal(n.length, 3, name);
+});
+
+test('a published paper or study comes with the essay itself, on its own subject', () => {
+  let papers = 0; const bodies = new Set(), whole = new Set();
+  for (const g of worlds) for (const s of g.snapshot().world.stories) {
+    const r = g.readStory(s.id);
+    if (!(s.kind === 'treatise' || (s.kind === 'tech' && /publishes a paper|reports on bringing/.test(s.head)))) continue;
+    assert.ok(r.essay, s.head); papers++;
+    const all = [r.essay.title, r.essay.byline, r.essay.abstract, ...r.essay.sections.flatMap(x => x.p), ...r.essay.references].join(' ');
+    assert.ok(!bad.test(all) && !/[{}|]/.test(all), all);
+    assert.ok(r.essay.sections.length === 6 && all.split(' ').length > 220, `${s.head}: ${all.split(' ').length} words`);
+    bodies.add(r.essay.sections[1].p[0].split(". ").slice(1).join(". ")); whole.add(JSON.stringify([g.sim.geo_seed, r.essay]));
+  }
+  assert.ok(papers > 10 && bodies.size >= 15 && whole.size === papers, `${papers} papers, ${bodies.size} subjects, ${whole.size} different essays`);
 });

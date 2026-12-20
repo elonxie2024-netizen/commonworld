@@ -114,7 +114,7 @@ export function cultureYear(world, sim, life, towns) {
     const a = at(13), others = list.filter(t => t !== a && t.s.country === a.s.country);
     if (others.length) {
       const b = others[Math.floor(R(sim, 14) * others.length)], aWin = R(sim, 15) < 0.5 + (a.pop - b.pop) / (4 * (a.pop + b.pop)), w = aWin ? a : b, l = aWin ? b : a;
-      const team = `${w.s.name} ${pick(BEAST, w.s.id * 7 + 1)}`, n = (world.cup.titles[w.s.id] = (world.cup.titles[w.s.id] ?? 0) + 1);
+      const team = `${w.s.name} ${pick(BEAST, unit(sim.geo_seed ?? 0, w.s.id, 77))}`, n = (world.cup.titles[w.s.id] = (world.cup.titles[w.s.id] ?? 0) + 1);
       world.cup.last = {year: y, winner: w.s.id, team, loser: l.s.name};
       world.say(y, 'hearth', 'cup', `${team} win the Inter-Town Cup`, `${n === 1 ? 'Their first title' : `Their title number ${n}`}, after beating ${l.s.name} in the final. ${pick(['Crowds filled the main street.', 'The losing side blamed the pitch.', 'Attendance was a record.'], R(sim, 16))}`, {score: 56, town: w.s.id, act: 'attend'});
     }

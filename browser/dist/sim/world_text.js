@@ -5,6 +5,7 @@ import {titleFor} from './life_trades.js';
 import {CHANNELS} from './world_media.js';
 import {writeArticle, personLine} from './world_prose.js';
 import {composeWork, composeBallad} from './world_verse.js';
+import {composeEssay, subjectOf} from './world_essay.js';
 
 const hash = str => { let x = 2166136261; for (const c of String(str)) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0; };
 const ord = n => ['zeroth', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n] ?? `${n}th`;
@@ -110,7 +111,30 @@ export function readStory(world, sim, id) {
 
   const dateline = `${T?.name ?? A?.name ?? 'The capital'}, year ${s.year}`;
   return {id: s.id, title: s.head, kicker: `${ch?.name ?? 'The press'} · Year ${s.year}`, color: ch?.color ?? '#5b5bf0', dateline, byline: ['From our correspondent', 'Staff report', 'From our own reporter'][hash(`b${k}`) % 3],
-    paragraphs: P.map(x => x.split(/[\t\r\n ]+/).join(' ').trim()).filter(Boolean), glance, links, ballad: verseFor(s, extra, k)};
+    paragraphs: P.map(x => x.split(/[\t\r\n ]+/).join(' ').trim()).filter(Boolean), glance, links, ballad: verseFor(s, extra, k), essay: essayFor(world, sim, s, k)};
+}
+
+/** The subject of a paper or study, and who wrote it where; null for any other story. */
+function paperOf(s) {
+  let m;
+  if (s.kind === 'tech' && (m = (s.text ?? '').match(/^(.+?) (developed|introduced) (.+?) in (.+?)(?:, bringing .+\.|; .+ Its benefits now persist\.)$/))) return {what: m[3], author: m[1].replace(/ of .+$/, ''), country: m[4], adopted: m[2] === 'introduced', year: s.year};
+  if (s.kind === 'treatise' && (m = s.head.match(/^(.+?) of (.+?) publishes a study of (.+?)(?: and its uses)?$/))) return {what: m[3], author: m[1], town: m[2], year: s.year};
+  return null;
+}
+
+/** The paper itself, citing the earlier papers in this world that it builds on. */
+function essayFor(world, sim, s, k) {
+  const paper = paperOf(s); if (!paper) return null;
+  const subject = subjectOf(paper.what); if (!subject) return null;
+  const home = paper.town ? sim.countries.get([...sim.settlements.values()].find(t => t.name === paper.town)?.country) : [...sim.countries.values()].find(c => c.name === paper.country);
+  const earlier = [];
+  for (const x of world.stories) {
+    const p = x.year < s.year ? paperOf(x) : null; if (!p || earlier.some(e => e.what === p.what)) continue;
+    if (subject.needs.includes(p.what) || (subject.use && p.what !== paper.what && (p.what.startsWith(`${subject.idea} for `) || p.what.endsWith(` for ${subject.use}`)))) earlier.push({what: p.what, who: p.author, year: p.year});
+  }
+  const ruler = home && (sim.people.get(home.ruler) ?? sim.archive.get(home.ruler));
+  return composeEssay({...paper, country: paper.country ?? home?.name ?? paper.town, ruler: ruler ? sim.full_name(ruler).split(' of ')[0] : null, crafts: home?.technologies?.size ?? 0, earlier: earlier.slice(-3)},
+    (salt, list) => list[hash(`${salt}|${k}`) % list.length]);
 }
 
 /** The work a premiere put before the public, or the ballad an event inspired. */
