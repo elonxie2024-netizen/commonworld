@@ -17,6 +17,7 @@
   <nav id="navigation" aria-label="Sections"></nav>
   <div class="side-foot">
     <button id="new-world" class="side-btn">＋ New simulation</button>
+    <button id="my-worlds" class="side-btn" title="Worlds you have played in this browser">🗂 My worlds</button>
     <form id="seed-form" class="seed-form" title="Type a seed and press Go to start a new world from it (same seed, same world)"><label>Seed<input id="seed-input" type="number" min="1" step="1" required autocomplete="off"></label><button class="soft">Go</button></form>
     <div class="side-row"><button id="save">↓ Save</button><button id="load">↑ Open</button></div>
     <input id="load-file" type="file" accept=".json,application/json" hidden>
@@ -74,6 +75,12 @@
     <label class="field"><span>Seed</span><span class="seedrow"><input name="seed" type="number" value="1" required><button type="button" id="random-seed">Random</button></span></label>
     <button class="primary block" type="submit">Create simulation</button>
   </form>
+</dialog>
+<dialog id="worlds-dialog">
+  <button class="close" aria-label="Close">×</button>
+  <h2>My worlds</h2>
+  <p class="muted">Worlds you play are saved in this browser by themselves, so closing the tab loses nothing. The newest 20 are kept; use Save to keep one as a file. A link copied to another computer shows the same starting world, without your progress.</p>
+  <div id="worlds-list"></div>
 </dialog>
 <div id="toasts" aria-live="polite"></div>
 <script type="module" src="./app.js"></script>

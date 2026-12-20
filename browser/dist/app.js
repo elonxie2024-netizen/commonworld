@@ -9,6 +9,7 @@ import { unitDialogs, findUnit, UNIT_TYPES } from './ui/units.js';
 import { Editor } from './ui/editor.js';
 import { playerPanel, PlayerMarker, choiceHtml, setTab, setMain } from './ui/player.js';
 import { newsPage, businessPage, front, setChannel, setFirm, setSector, firmDetail } from './ui/world.js';
+import { WorldStore, PEOPLE, readAddress, addressFor, keyOf, nextRun } from './ui/worlds.js';
 
 const SECTIONS = [
   ['overview', 'Overview', 'grid', 'Key numbers, the live world map, and recent events.'],
@@ -32,6 +33,8 @@ const EV_ICONS = { war: 'swords', sickness: 'pulse', disease: 'pulse', discovery
 const PAGE = 48;
 
 let mode = 'world'; // what the screen shows: the world, the person you play, or both side by side
+const store = new WorldStore();
+let world = null, saveTimer = 0, kept = false, warned = false; // the world the address names, and its autosave
 let sim, snap, idx, section = 'overview', busy = false, playing = false, running = false, stopFlag = false, dialog = null;
 let resume = null; // what a decision interrupted: 'play', or the number of years still to run. Answering it carries on.
 let mapMode = 'country', showPeople = true;
@@ -102,6 +105,7 @@ const govBlurb = k => snap?.governments?.[k]?.blurb || '';
 // ---------- data helpers ----------
 const push = (map, key, value) => { const k = String(key); if (!map.has(k)) map.set(k, []); map.get(k).push(value); };
 function setSnap(s) {
+  queueSave();
   storyCache = new Map();
   snap = s;
   idx = { people: new Map(), settlements: new Map(), countries: new Map(), cIndex: new Map(), living: [], kids: new Map(), residents: new Map() };
@@ -656,7 +660,7 @@ function renderTop() {
   const seedBox = $('#seed-input'); if (seedBox && snap && document.activeElement !== seedBox) seedBox.value = snap.geoSeed;
   $('#undo').disabled = busy || !snap?.canUndo;
   updatePlay();
-  document.title = `${s[1]} · Year ${snap?.year ?? 0} · Commonworld`;
+  document.title = `${world ? `World ${world.seed}${world.run > 1 ? ` (${world.run})` : ''} · ` : ''}Year ${snap?.year ?? 0} · ${s[1]} · Commonworld`;
 }
 function render(force = false) {
   if (!snap) return;
@@ -1040,27 +1044,80 @@ $('#new-world').onclick = () => { playing = false; stopFlag = true; $('#new-form
 $('#seed-form').onsubmit = async e => {
   e.preventDefault(); const seed = Number($('#seed-input').value);
   if (!Number.isSafeInteger(seed) || seed < 1) { toast('Enter a whole number of 1 or more.'); return; }
-  if (snap && snap.year > 0 && !(await ask(`Start a new world from seed ${seed}? This replaces the current one; save first to keep it.`))) return;
   playing = false; stopFlag = true;
-  work(async () => { setSnap(await sim.create({ population: Number($('#new-form [name=population]').value) || 2000, seed, shapeWorld: true })); section = 'overview'; render(true); toast(`New world from seed ${seed}.`); });
+  work(async () => { await startWorld(seed, Number($('#new-form [name=population]').value) || PEOPLE); section = 'overview'; render(true); toast(`New world from seed ${seed}.`); });
 };
 $('#random-seed').onclick = () => { $('#new-form [name=seed]').value = randomSeed(); };
 $('#new-form').onsubmit = e => {
   e.preventDefault(); const data = new FormData(e.target);
-  work(async () => { setSnap(await sim.create({ population: Number(data.get('population')), seed: Number(data.get('seed')), shapeWorld: true })); $('#new-dialog').close(); section = 'overview'; render(true); toast('New simulation created.'); });
+  work(async () => { await startWorld(Number(data.get('seed')), Number(data.get('population'))); $('#new-dialog').close(); section = 'overview'; render(true); toast('New simulation created.'); });
 };
 $('#save').onclick = () => {
   playing = false; stopFlag = true;
   work(async () => { const text = await sim.exportSave(), url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a'); a.href = url; a.download = `commonworld-year-${snap.year}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Save file downloaded.'); });
 };
 $('#load').onclick = () => { playing = false; stopFlag = true; $('#load-file').click(); };
-$('#load-file').onchange = e => { const file = e.target.files[0]; if (file) work(async () => { setSnap(await sim.importSave(await file.text())); render(true); toast(`Restored ${file.name}.`); }); e.target.value = ''; };
+$('#load-file').onchange = e => { const file = e.target.files[0]; if (file) work(async () => { const text = await file.text(); await leaveWorld(); setSnap(await sim.importSave(text)); world = { seed: snap.geoSeed, people: PEOPLE, run: nextRun(await store.list(), snap.geoSeed, PEOPLE) }; setAddress(true); await saveWorld(); render(true); toast(`Restored ${file.name}.`); }); e.target.value = ''; };
+
+// ---------- the address bar and worlds kept in this browser ----------
+function setAddress(replace) { const url = location.pathname + addressFor(world); try { history[replace ? 'replaceState' : 'pushState'](null, '', url); } catch {} }
+/** Saves a little while after the last change, and at once when the tab is hidden. */
+function queueSave() { if (!saveTimer) saveTimer = setTimeout(saveWorld, 3000); }
+async function saveWorld() {
+  clearTimeout(saveTimer); saveTimer = 0;
+  if (!world || !snap || !(snap.year > 0 || snap.player || kept)) return; // an untouched new world is not worth keeping
+  const info = { key: keyOf(world), ...world, year: snap.year, who: snap.player?.name ?? null, mode, saved: Date.now() };
+  try {
+    const text = await sim.exportSave();
+    if (await store.write(info, text)) { if (world && keyOf(world) === info.key) kept = true; }
+    else if (!warned) { warned = true; toast('This browser would not autosave. Use Save to keep your world.'); }
+  } catch (e) { console.warn('autosave failed', e); }
+}
+/** Saves what is open, then forgets it, so a late save cannot write the next world over it. */
+async function leaveWorld() { if (saveTimer) await saveWorld(); clearTimeout(saveTimer); saveTimer = 0; world = null; kept = false; }
+async function startWorld(seed, people) {
+  await leaveWorld();
+  const run = nextRun(await store.list(), seed, people);
+  setSnap(await sim.create({ population: people, seed, shapeWorld: true }));
+  world = { seed, people, run }; setAddress(false); renderTop();
+}
+/** Opens whatever the address names: a saved world, the start of a seed, or a new random one. */
+async function openAddress() {
+  const want = readAddress(location.search);
+  if (!want.seed) { // show "random" in the address, then the seed that was picked
+    try { history.replaceState(null, '', location.pathname + '?seed=random'); } catch {}
+    want.seed = randomSeed(); want.run = nextRun(await store.list(), want.seed, want.people);
+    setSnap(await sim.create({ population: want.people, seed: want.seed, shapeWorld: true }));
+    world = want; setAddress(true); return;
+  }
+  const key = keyOf(want), text = await store.read(key), info = text && (await store.list()).find(w => w.key === key);
+  if (text) { setSnap(await sim.importSave(text)); kept = true; mode = info?.mode ?? 'world'; toast(`Welcome back: year ${snap.year}.`); }
+  else { setSnap(await sim.create({ population: want.people, seed: want.seed, shapeWorld: true })); toast(`Seed ${want.seed}, from the beginning. Nothing was saved for this link in this browser.`); }
+  world = want;
+}
+async function showWorlds() {
+  await saveWorld();
+  const all = await store.list();
+  $('#worlds-list').innerHTML = all.length ? all.map(w => `<div class="world-row"><span><b>World ${w.seed}${w.run > 1 ? ` (${w.run})` : ''}</b><small>Year ${w.year}${w.who ? ` · playing ${esc(w.who)}` : ''} · ${esc(new Date(w.saved).toLocaleString())}</small></span><span class="world-buttons">${world && keyOf(world) === w.key ? '<em>Open now</em>' : `<button class="soft" data-world-open="${w.key}">Open</button><button class="soft" data-world-forget="${w.key}">Delete</button>`}</span></div>`).join('') : '<p>Nothing saved yet. A world is saved once you pass year 0 or start playing someone.</p>';
+  if (!$('#worlds-dialog').open) $('#worlds-dialog').showModal();
+}
+$('#my-worlds').onclick = () => { playing = false; stopFlag = true; showWorlds(); };
+$('#worlds-list').onclick = async e => {
+  const open = e.target.closest('[data-world-open]'), forget = e.target.closest('[data-world-forget]');
+  if (forget) { if (forget.textContent === 'Delete') { forget.textContent = 'Really delete?'; return; } await store.remove(forget.dataset.worldForget); showWorlds(); return; }
+  if (!open) return;
+  const w = (await store.list()).find(x => x.key === open.dataset.worldOpen); if (!w) return;
+  $('#worlds-dialog').close();
+  work(async () => { await leaveWorld(); history.pushState(null, '', location.pathname + addressFor(w)); await openAddress(); section = 'overview'; render(true); });
+};
+addEventListener('popstate', () => { playing = false; stopFlag = true; work(async () => { await leaveWorld(); await openAddress(); render(true); }); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveTimer) saveWorld(); });
 
 // ---------- start ----------
 setBusy(true); updatePlay();
 try {
   sim = new BrowserSimulation(); window.__sim = sim;
-  setSnap(await sim.create({ population: 2000, seed: randomSeed(), shapeWorld: true }));
+  await openAddress();
   render(true);
 } catch (e) {
   showError(e);

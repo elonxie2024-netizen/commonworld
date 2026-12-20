@@ -23,7 +23,7 @@ The **World / Person / Split** buttons at the top switch between the two, or sho
 - **Seven newspapers** (The National Times, The Financial Courier, The Review and four more) report wars, markets, discoveries, trials, festivals, a literary prize and an Inter-Town Cup. Click a headline for an article written around it, and read the ballads, epics and novel openings the world’s performers premiere, each one about its own title. Published papers and studies come with the essay itself: abstract, argument, earlier work, objections and references.
 - **Disease and health:** outbreaks spread along roads and borders, with cures, immunity and eradication.
 - **Person mode,** with 20 lines of work (farmer to banker, ship captain, engineer, lawyer and journalist), six kinds of decisions (personal, career, money, family, community and world events) and ten pages for your character: Overview, Routine, Character, Goals, Wealth, Business, People, Place, News and Journal. It also has ambitions, perks, property, rivals, partners and heirs.
-- **Save and open** a world as a file. A seed gives you the same world every time.
+- **Nothing is lost:** your world is saved in the browser as you play. Each one has its own link (`?seed=123`), and **My worlds** lists them. You can also save a world as a file. A seed gives you the same starting world every time.
 - **For tinkerers:** right-click anything to edit it, and press `~` for a text console with a full command language (reference below).
 
 ## Run it yourself
